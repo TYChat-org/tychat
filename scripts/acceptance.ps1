@@ -34,7 +34,7 @@ try {
     node --no-warnings --test --test-isolation=none "server/test/*.test.js" 2>&1 |
         Select-String -Pattern '^ℹ (tests|pass|fail)' | ForEach-Object { Write-Host ('   ' + $_.Line) }
     $serverOk = ($LASTEXITCODE -eq 0)
-    Report '服务端测试' $serverOk $(if ($serverOk) { '88 项' } else { '存在失败用例' })
+    Report '服务端测试' $serverOk $(if ($serverOk) { '99 项' } else { '存在失败用例' })
 
     # =======================================================================
     Write-Host ''
@@ -51,7 +51,7 @@ try {
         $out = & $testsExe 2>&1
         $out | Select-String -Pattern '^\[|总计' | ForEach-Object { Write-Host ('   ' + $_.Line) }
         $clientOk = ($LASTEXITCODE -eq 0)
-        Report '客户端测试' $clientOk $(if ($clientOk) { '173 项' } else { '存在失败用例' })
+        Report '客户端测试' $clientOk $(if ($clientOk) { '227 项' } else { '存在失败用例' })
     }
 
     # =======================================================================
@@ -80,6 +80,20 @@ try {
         $ackOk = [bool]($probeOut | Select-String -Pattern '确认 ack')
         Report '跨语言联调' ($probeExit -eq 0 -and $loginOk -and $ackOk) `
             "握手+鉴权+发送+确认 (exit=$probeExit)"
+
+        # 文件传输链路：登录 → 上传 → 下载 → SHA-256 校验
+        $filetest = Join-Path $Root 'build\client\bin\tychat-filetest.exe'
+        if (Test-Path $filetest) {
+            $tmpDir = Join-Path $Root 'build\tmp\filetest'
+            New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+            $ftOut = & $filetest --host 127.0.0.1 --port 18700 --invite ACC123 --name 验收文件 --size 131072 --tmp $tmpDir 2>&1
+            $ftExit = $LASTEXITCODE
+            $ftOut | Select-String -Pattern '上传完成|SHA-256|下载完成|端到端|✗' | ForEach-Object { Write-Host ('   ' + $_.Line) }
+            Report '文件传输联调' ($ftExit -eq 0 -and [bool]($ftOut | Select-String -Pattern '端到端通过')) `
+                "上传+下载+SHA-256 校验 (exit=$ftExit)"
+        } else {
+            Report '文件传输联调' $false '缺少 tychat-filetest.exe'
+        }
 
         Stop-Process -Id $hubProc.Id -Force -ErrorAction SilentlyContinue
         $hubProc = $null
