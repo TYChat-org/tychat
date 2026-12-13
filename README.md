@@ -21,23 +21,51 @@
 | 托盘常驻 | 关闭即最小化到托盘，新消息桌面通知 |
 | 单文件安装 | NSIS 打包，免管理员装到 `%LOCALAPPDATA%` |
 
-## 两个版本
+## 安装包与插件
 
-| 版本 | 安装包 | 大小 | 包含什么 |
-|---|---|---|---|
-| **完整版** | `TYChat-Setup-0.1.0.exe` | 47 MB | 客户端 + 服务端（可当 Hub） |
-| **精简版** | `TYChat-Client-Setup-0.1.0.exe` | 14 MB | 只有客户端，只能连别人的 Hub |
+安装包**只包含客户端**，服务端（Hub）以插件形式单独安装。
 
-**怎么选**：
+| 包 | 大小 | 内容 |
+|---|---|---|
+| `TYChat-Setup-0.1.0.exe` | 14 MB | 客户端 + 空的 `ExPlugin` 目录 |
+| `TYChat-Hub-Setup.exe` | ~30 MB | Hub 插件安装程序（可选） |
 
-- 有一台机器要当服务器 → 装**完整版**（它会带 `node` 运行时和 `server` 代码）
-- 其他只用来聊天的机器 → 装**精简版**（省 33 MB，没有服务端功能）
+### 插件机制
 
-两个版本装的是同一个客户端，聊天体验完全一样；区别只在于精简版**没有 `TYChat-backend.exe`**，不能自己起服务端。
+主程序启动时扫描 `<安装目录>\ExPlugin` 下的每个子目录，读取 `plugin.json` 并登记：
 
-> 精简版的「开始菜单」里不会有「启动服务端」这一项。
+```
+<TYChat 安装目录>\
+├── tychat.exe
+├── Uninstall.exe
+└── ExPlugin\              ← 插件根目录（安装包自带，初始为空）
+    └── hub\               ← 装 Hub 插件后出现
+        ├── plugin.json
+        ├── TYChat-backend.exe
+        ├── node\node.exe
+        └── server\*.js
+```
 
-## 快速开始
+- 有 `type: "server"` 的插件时，主程序「服务」菜单出现「启动服务端」
+- 没有插件时，菜单显示「未安装服务端插件」，并提供「打开插件目录」
+- 插件以**独立进程**运行，主程序退出不影响它
+- 卸载插件：直接删掉 `ExPlugin\<id>` 目录
+
+完整规范见 [docs/plugin.md](docs/plugin.md)。
+
+### Hub 插件
+
+`TYChat-Hub-Setup.exe` 会：
+
+1. 自动查找 TYChat 主程序安装目录（注册表 + 常见路径）
+2. 找不到时提示手动指定
+3. 把 Hub 文件解压到 `<主程序目录>\ExPlugin\hub\`
+
+装完后重启主程序，「服务」菜单里就有「启动服务端」了。
+
+> 只聊天不建服务器的机器，装客户端就够了，不用装 Hub 插件。
+
+## 快速开始# 快速开始
 
 ### 1. 安装
 
@@ -142,9 +170,9 @@ pwsh -NoProfile -File scripts\build-all.ps1
 build/client/bin/tychat.exe          客户端
 build/client/bin/tychat-tests.exe    单元与渲染测试
 build/client/bin/tychat-probe.exe    连通性探测工具
-dist/TYChat/                         便携目录 · 完整版（可整个拷走）
-dist/TYChat-Client/                  便携目录 · 精简版
-dist/TYChat-Client-Setup-0.1.0.exe   安装包 · 精简版
+dist/TYChat/                         客户端便携目录（含空 ExPlugin）
+dist/TYChat-Hub-Plugin/              Hub 插件目录
+dist/TYChat-Setup-0.1.0.exe          客户端安装包
 dist/TYChat-Setup-0.1.0.exe          安装包
 ```
 

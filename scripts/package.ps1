@@ -1,49 +1,114 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    把 TYChat 打包成可独立运行的便携目录。
+    打包 TYChat 便携目录。
 
 .DESCRIPTION
-    产物结构：
-      dist/TYChat/
-        tychat.exe            客户端
-        Qt6*.dll              运行库
-        platforms/ styles/ ... Qt 插件
-        node/node.exe         内置 Node 运行时（Hub 用）
-        server/*.js           零依赖服务端
+    两种模式：
 
-    中文路径规避：
-      windeployqt 与 moc 一样是 Qt 程序，argv 按 UTF-8 解析，中文绝对路径会出问题。
-      因此先把 exe 拷到 %TEMP%\tychat-deploy（ASCII 路径）里部署，再把结果拷回 dist。
+      默认            客户端版（不含 Hub），会创建空的 ExPlugin 目录
+      -HubPlugin      生成 Hub 插件目录，用于插件安装程序注入
+
+    客户端结构：
+      dist/TYChat/
+        tychat.exe
+        Qt6*.dll
+        Uninstall.exe
+        ExPlugin/            ← 空目录，插件装在这里
+
+    Hub 插件结构：
+      dist/TYChat-Hub-Plugin/
+        plugin.json
+        TYChat-backend.exe
+        node/node.exe
+        server/*.js
 
 .PARAMETER QtDir
     Qt 套件目录。
 
 .PARAMETER SkipBuild
-    跳过重新编译，直接用现有 build/client/bin/tychat.exe。
+    跳过重新编译。
+
+.PARAMETER HubPlugin
+    打包 Hub 插件（而不是客户端）。
 #>
 param(
     [string]$QtDir = 'D:\Qt\6.8.3\mingw_64',
     [switch]$SkipBuild,
-    # 仅客户端（阉割版）：不打包 node / server / backend
-    [switch]$ClientOnly
+    [switch]$HubPlugin
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 
-$Root    = Split-Path -Parent $PSScriptRoot
-$ExeSrc  = Join-Path $Root 'build\client\bin\tychat.exe'
-$DistDir = if ($ClientOnly) { Join-Path $Root 'dist\TYChat-Client' } else { Join-Path $Root 'dist\TYChat' }
+$Root = Split-Path -Parent $PSScriptRoot
 
 # ---------------------------------------------------------------------------
+# 模式一：Hub 插件
+# ---------------------------------------------------------------------------
+if ($HubPlugin) {
+    $DistDir = Join-Path $Root 'dist\TYChat-Hub-Plugin'
+
+    Write-Host '[1/3] 清理插件目录 ...' -ForegroundColor Cyan
+    if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
+    New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+
+    Write-Host '[2/3] 拷贝插件文件 ...' -ForegroundColor Cyan
+
+    $backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
+    if (-not (Test-Path $backend)) {
+        throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
+    }
+    Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
+
+    $NodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $NodeExe) { throw '找不到 node.exe' }
+    $NodeDir = Join-Path $DistDir 'node'
+    New-Item -ItemType Directory -Force -Path $NodeDir | Out-Null
+    Copy-Item $NodeExe (Join-Path $NodeDir 'node.exe')
+
+    $ServerSrc = Join-Path $Root 'server'
+    $ServerDst = Join-Path $DistDir 'server'
+    New-Item -ItemType Directory -Force -Path $ServerDst | Out-Null
+    Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path $ServerDst $_.Name)
+    }
+    Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
+
+    # 插件清单
+    $manifest = @{
+        id          = 'hub'
+        name        = 'TYChat 服务端'
+        version     = '0.1.0'
+        type        = 'server'
+        entry       = 'TYChat-backend.exe'
+        description = '内置 Hub，让本机成为聊天服务器'
+        author      = 'neolxsky'
+    } | ConvertTo-Json
+
+    Set-Content -Path (Join-Path $DistDir 'plugin.json') -Value $manifest -Encoding utf8
+
+    Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
+    $total = (Get-ChildItem -Path $DistDir -Recurse -File | Measure-Object -Property Length -Sum).Sum
+    Write-Host ''
+    Write-Host ("Hub 插件目录: {0}" -f $DistDir) -ForegroundColor Green
+    Write-Host ("总大小: {0:N1} MB" -f ($total / 1MB))
+    return
+}
+
+# ---------------------------------------------------------------------------
+# 模式二：客户端
+# ---------------------------------------------------------------------------
+$ExeSrc  = Join-Path $Root 'build\client\bin\tychat.exe'
+$DistDir = Join-Path $Root 'dist\TYChat'
+
 if (-not $SkipBuild) {
     Write-Host '[1/6] 编译客户端 ...' -ForegroundColor Cyan
     & (Join-Path $PSScriptRoot 'build-client.ps1')
     if (-not (Test-Path $ExeSrc)) { throw "编译后仍找不到 $ExeSrc" }
 } else {
     Write-Host '[1/6] 跳过编译' -ForegroundColor DarkGray
-    if (-not (Test-Path $ExeSrc)) { throw "找不到 $ExeSrc，请先跑一次 build-client.ps1" }
+    if (-not (Test-Path $ExeSrc)) { throw "找不到 $ExeSrc，请先跑 build-client.ps1" }
 }
 
 $WindeployQt = Join-Path $QtDir 'bin\windeployqt.exe'
@@ -59,9 +124,9 @@ Copy-Item $ExeSrc (Join-Path $Stage 'tychat.exe')
 
 $deployArgs = @(
     '--release',
-    '--no-translations',           # 省掉几十种语言包
+    '--no-translations',
     '--no-system-d3d-compiler',
-    '--no-opengl-sw',              # 软件 OpenGL 渲染器约 20 MB，用不到
+    '--no-opengl-sw',
     '--no-quick-import',
     '--verbose', '0',
     'tychat.exe'
@@ -84,7 +149,7 @@ Get-ChildItem -Path $Stage | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $DistDir $_.Name) -Recurse -Force
 }
 
-# 清掉运行时可能被第三方输入法（搜狗等）注入写进当前目录的日志
+# 清掉运行时可能被第三方输入法注入写进来的日志
 $junk = @('debug.log', '*.log', '*.pdb', '*.ilk', '*.exp', '*.lib')
 foreach ($pattern in $junk) {
     Get-ChildItem -Path $DistDir -Filter $pattern -File -ErrorAction SilentlyContinue |
@@ -92,30 +157,30 @@ foreach ($pattern in $junk) {
 }
 
 # ---------------------------------------------------------------------------
-if ($ClientOnly) {
-    Write-Host '[4/6] 精简版：跳过 Node 运行时与服务端' -ForegroundColor Yellow
-} else {
-    Write-Host '[4/6] 打包 Node 运行时与服务端 ...' -ForegroundColor Cyan
-    $NodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
-    if (-not $NodeExe) { throw '找不到 node.exe，请确认 Node.js 已安装' }
+Write-Host '[4/6] 创建 ExPlugin 目录 ...' -ForegroundColor Cyan
+$pluginDir = Join-Path $DistDir 'ExPlugin'
+New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
 
-    $NodeDir = Join-Path $DistDir 'node'
-    New-Item -ItemType Directory -Force -Path $NodeDir | Out-Null
-    Copy-Item $NodeExe (Join-Path $NodeDir 'node.exe')
+$readme = @'
+TYChat 插件目录
 
-    $ServerSrc = Join-Path $Root 'server'
-    $ServerDst = Join-Path $DistDir 'server'
-    New-Item -ItemType Directory -Force -Path $ServerDst | Out-Null
+服务端（Hub）等附加功能以插件形式放在这里。
 
-    # 只带运行需要的文件，不带 test/
-    Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
-        Copy-Item $_.FullName (Join-Path $ServerDst $_.Name)
-    }
-    Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
-}
+安装 Hub：
+  运行 TYChat-Hub-Setup.exe，它会自动把 hub 插件安装到本目录。
 
-# ---------------------------------------------------------------------------
-# 独立卸载器（红色卸载图标），两个版本都要带
+手动安装：
+  把插件目录（含 plugin.json）整个拷进来即可，例如：
+    ExPlugin\hub\plugin.json
+
+卸载插件：
+  删掉对应的子目录。
+
+插件规范见安装目录外的 docs\plugin.md。
+'@
+Set-Content -Path (Join-Path $pluginDir 'README.txt') -Value $readme -Encoding utf8
+
+# 独立卸载器
 $uninstaller = Join-Path $Root 'build\client\bin\Uninstall.exe'
 if (Test-Path $uninstaller) {
     Copy-Item $uninstaller (Join-Path $DistDir 'Uninstall.exe') -Force
@@ -124,17 +189,9 @@ if (Test-Path $uninstaller) {
     Write-Host '      [警告] 找不到 Uninstall.exe，请先跑 build-installer.ps1 -Uninstaller' -ForegroundColor Yellow
 }
 
-if ($ClientOnly) {
-    Write-Host '[5/6] 精简版：跳过服务端启动器' -ForegroundColor Yellow
-} else {
-    Write-Host '[5/6] 拷贝服务端启动器 ...' -ForegroundColor Cyan
-    $backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
-    if (-not (Test-Path $backend)) {
-        throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
-    }
-    Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
-    Write-Host '      TYChat-backend.exe'
-}
+# ---------------------------------------------------------------------------
+Write-Host '[5/6] 校验插件框架 ...' -ForegroundColor Cyan
+Write-Host '      ExPlugin 已就绪（当前为空，等待安装插件）'
 
 # ---------------------------------------------------------------------------
 Write-Host '[6/6] 统计 ...' -ForegroundColor Cyan
@@ -142,9 +199,9 @@ $total = (Get-ChildItem -Path $DistDir -Recurse -File | Measure-Object -Property
 $count = (Get-ChildItem -Path $DistDir -Recurse -File | Measure-Object).Count
 
 Write-Host ''
-Write-Host ("便携目录: {0}" -f $DistDir) -ForegroundColor Green
-Write-Host ("文件数  : {0}" -f $count)
-Write-Host ("总大小  : {0:N1} MB" -f ($total / 1MB))
+Write-Host ("客户端目录: {0}" -f $DistDir) -ForegroundColor Green
+Write-Host ("文件数    : {0}" -f $count)
+Write-Host ("总大小    : {0:N1} MB" -f ($total / 1MB))
 Write-Host ''
 Write-Host '顶层内容:'
 Get-ChildItem -Path $DistDir | Sort-Object Name | ForEach-Object {

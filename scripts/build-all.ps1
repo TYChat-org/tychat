@@ -74,33 +74,25 @@ Step '3.4/6 编译独立卸载器'
 Step '3.5/6 签名可执行文件'
 & (Join-Path $Scripts 'sign.ps1') -Dirs (Join-Path $Root 'build\client\bin')
 
-Step '4/6 打包便携目录（完整版 + 精简版）'
+Step '4/6 打包客户端与 Hub 插件'
 & (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir
-& (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir -ClientOnly
+& (Join-Path $Scripts 'package.ps1') -HubPlugin
 
 # ---------------------------------------------------------------------------
 if (-not $NoInstaller) {
-    Step '5/6 打包安装器（完整版 + 精简版）'
+    Step '5/6 打包安装器'
 
     # 用 C# 自写安装器：不写 %TEMP%，不依赖 NSIS/Inno 运行时
     & (Join-Path $Scripts 'build-installer.ps1') `
         -DistDir (Join-Path $Root 'dist\TYChat') `
         -OutFile (Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe')
-    if ($LASTEXITCODE -ne 0) { throw '完整版安装器编译失败' }
-
-    & (Join-Path $Scripts 'build-installer.ps1') `
-        -DistDir (Join-Path $Root 'dist\TYChat-Client') `
-        -OutFile (Join-Path $Root 'dist\TYChat-Client-Setup-0.1.0.exe')
-    if ($LASTEXITCODE -ne 0) { throw '精简版安装器编译失败' }
+    if ($LASTEXITCODE -ne 0) { throw '安装器编译失败' }
 
     Step '5.5/6 签名安装包'
-    & (Join-Path $Scripts 'sign.ps1') -Files @(
-        (Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe')
-        (Join-Path $Root 'dist\TYChat-Client-Setup-0.1.0.exe')
-    )
+    & (Join-Path $Scripts 'sign.ps1') -Files (Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe')
 
     Write-Host ''
-    foreach ($name in @('TYChat-Setup-0.1.0.exe', 'TYChat-Client-Setup-0.1.0.exe')) {
+    foreach ($name in @('TYChat-Setup-0.1.0.exe')) {
         $f = Join-Path $Root ('dist\' + $name)
         if (Test-Path $f) {
             Write-Host ("安装包: {0}  ({1:N1} MB)" -f $f, ((Get-Item $f).Length / 1MB)) -ForegroundColor Green
@@ -123,9 +115,8 @@ Write-Host '  build/client/bin/tychat.exe        客户端'
 Write-Host '  build/client/bin/tychat-tests.exe  测试'
 Write-Host '  build/client/bin/tychat-probe.exe  探测工具'
 Write-Host '  build/client/bin/TYChat-backend.exe 服务端启动器'
-Write-Host '  dist/TYChat/                       便携目录（完整版）'
-Write-Host '  dist/TYChat-Client/                便携目录（精简版）'
+Write-Host '  dist/TYChat/                       客户端便携目录（含 ExPlugin）'
+Write-Host '  dist/TYChat-Hub-Plugin/            Hub 插件目录'
 if (-not $NoInstaller) {
-    Write-Host '  dist/TYChat-Setup-0.1.0.exe        安装包（完整版）'
-    Write-Host '  dist/TYChat-Client-Setup-0.1.0.exe 安装包（精简版）'
+    Write-Host '  dist/TYChat-Setup-0.1.0.exe        客户端安装包'
 }
