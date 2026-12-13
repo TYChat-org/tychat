@@ -21,6 +21,22 @@
 | 托盘常驻 | 关闭即最小化到托盘，新消息桌面通知 |
 | 单文件安装 | NSIS 打包，免管理员装到 `%LOCALAPPDATA%` |
 
+## 两个版本
+
+| 版本 | 安装包 | 大小 | 包含什么 |
+|---|---|---|---|
+| **完整版** | `TYChat-Setup-0.1.0.exe` | 47 MB | 客户端 + 服务端（可当 Hub） |
+| **精简版** | `TYChat-Client-Setup-0.1.0.exe` | 14 MB | 只有客户端，只能连别人的 Hub |
+
+**怎么选**：
+
+- 有一台机器要当服务器 → 装**完整版**（它会带 `node` 运行时和 `server` 代码）
+- 其他只用来聊天的机器 → 装**精简版**（省 33 MB，没有服务端功能）
+
+两个版本装的是同一个客户端，聊天体验完全一样；区别只在于精简版**没有 `TYChat-backend.exe`**，不能自己起服务端。
+
+> 精简版的「开始菜单」里不会有「启动服务端」这一项。
+
 ## 快速开始
 
 ### 1. 安装
@@ -122,7 +138,9 @@ pwsh -NoProfile -File scripts\build-all.ps1
 build/client/bin/tychat.exe          客户端
 build/client/bin/tychat-tests.exe    单元与渲染测试
 build/client/bin/tychat-probe.exe    连通性探测工具
-dist/TYChat/                         便携目录（可整个拷走）
+dist/TYChat/                         便携目录 · 完整版（可整个拷走）
+dist/TYChat-Client/                  便携目录 · 精简版
+dist/TYChat-Client-Setup-0.1.0.exe   安装包 · 精简版
 dist/TYChat-Setup-0.1.0.exe          安装包
 ```
 

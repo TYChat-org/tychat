@@ -24,7 +24,9 @@
 #>
 param(
     [string]$QtDir = 'D:\Qt\6.8.3\mingw_64',
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    # 仅客户端（阉割版）：不打包 node / server / backend
+    [switch]$ClientOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,7 +34,7 @@ $ProgressPreference    = 'SilentlyContinue'
 
 $Root    = Split-Path -Parent $PSScriptRoot
 $ExeSrc  = Join-Path $Root 'build\client\bin\tychat.exe'
-$DistDir = Join-Path $Root 'dist\TYChat'
+$DistDir = if ($ClientOnly) { Join-Path $Root 'dist\TYChat-Client' } else { Join-Path $Root 'dist\TYChat' }
 
 # ---------------------------------------------------------------------------
 if (-not $SkipBuild) {
@@ -90,32 +92,40 @@ foreach ($pattern in $junk) {
 }
 
 # ---------------------------------------------------------------------------
-Write-Host '[4/6] 打包 Node 运行时与服务端 ...' -ForegroundColor Cyan
-$NodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
-if (-not $NodeExe) { throw '找不到 node.exe，请确认 Node.js 已安装' }
+if ($ClientOnly) {
+    Write-Host '[4/6] 精简版：跳过 Node 运行时与服务端' -ForegroundColor Yellow
+} else {
+    Write-Host '[4/6] 打包 Node 运行时与服务端 ...' -ForegroundColor Cyan
+    $NodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $NodeExe) { throw '找不到 node.exe，请确认 Node.js 已安装' }
 
-$NodeDir = Join-Path $DistDir 'node'
-New-Item -ItemType Directory -Force -Path $NodeDir | Out-Null
-Copy-Item $NodeExe (Join-Path $NodeDir 'node.exe')
+    $NodeDir = Join-Path $DistDir 'node'
+    New-Item -ItemType Directory -Force -Path $NodeDir | Out-Null
+    Copy-Item $NodeExe (Join-Path $NodeDir 'node.exe')
 
-$ServerSrc = Join-Path $Root 'server'
-$ServerDst = Join-Path $DistDir 'server'
-New-Item -ItemType Directory -Force -Path $ServerDst | Out-Null
+    $ServerSrc = Join-Path $Root 'server'
+    $ServerDst = Join-Path $DistDir 'server'
+    New-Item -ItemType Directory -Force -Path $ServerDst | Out-Null
 
-# 只带运行需要的文件，不带 test/
-Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
-    Copy-Item $_.FullName (Join-Path $ServerDst $_.Name)
+    # 只带运行需要的文件，不带 test/
+    Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path $ServerDst $_.Name)
+    }
+    Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 }
-Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 
 # ---------------------------------------------------------------------------
-Write-Host '[5/6] 拷贝服务端启动器 ...' -ForegroundColor Cyan
-$backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
-if (-not (Test-Path $backend)) {
-    throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
+if ($ClientOnly) {
+    Write-Host '[5/6] 精简版：跳过服务端启动器' -ForegroundColor Yellow
+} else {
+    Write-Host '[5/6] 拷贝服务端启动器 ...' -ForegroundColor Cyan
+    $backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
+    if (-not (Test-Path $backend)) {
+        throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
+    }
+    Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
+    Write-Host '      TYChat-backend.exe'
 }
-Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
-Write-Host '      TYChat-backend.exe'
 
 # ---------------------------------------------------------------------------
 Write-Host '[6/6] 统计 ...' -ForegroundColor Cyan
