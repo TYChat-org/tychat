@@ -115,6 +115,15 @@ if ($ClientOnly) {
 }
 
 # ---------------------------------------------------------------------------
+# 独立卸载器（红色卸载图标），两个版本都要带
+$uninstaller = Join-Path $Root 'build\client\bin\Uninstall.exe'
+if (Test-Path $uninstaller) {
+    Copy-Item $uninstaller (Join-Path $DistDir 'Uninstall.exe') -Force
+    Write-Host '      已加入 Uninstall.exe'
+} else {
+    Write-Host '      [警告] 找不到 Uninstall.exe，请先跑 build-installer.ps1 -Uninstaller' -ForegroundColor Yellow
+}
+
 if ($ClientOnly) {
     Write-Host '[5/6] 精简版：跳过服务端启动器' -ForegroundColor Yellow
 } else {

@@ -15,7 +15,9 @@
 #>
 param(
     [string]$DistDir = '',
-    [string]$OutFile = ''
+    [string]$OutFile = '',
+    # 生成独立的 Uninstall.exe：不内嵌 payload，使用红色卸载图标
+    [switch]$Uninstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,18 +46,22 @@ $env:TMP  = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 
 # ---------------------------------------------------------------------------
-Write-Host '[1/3] 压缩程序文件 ...' -ForegroundColor Cyan
-if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
+if ($Uninstaller) {
+    Write-Host '[1/3] 卸载器模式：不内嵌 payload' -ForegroundColor Yellow
+} else {
+    Write-Host '[1/3] 压缩程序文件 ...' -ForegroundColor Cyan
+    if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory(
-    $PayloadDir, $ZipPath,
-    [System.IO.Compression.CompressionLevel]::Optimal,
-    $false  # 不要把 TYChat 这一层目录也压进去
-)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $PayloadDir, $ZipPath,
+        [System.IO.Compression.CompressionLevel]::Optimal,
+        $false  # 不要把 TYChat 这一层目录也压进去
+    )
 
-$zipSize = (Get-Item $ZipPath).Length / 1MB
-Write-Host ("      payload.zip: {0:N1} MB" -f $zipSize)
+    $zipSize = (Get-Item $ZipPath).Length / 1MB
+    Write-Host ("      payload.zip: {0:N1} MB" -f $zipSize)
+}
 
 # ---------------------------------------------------------------------------
 Write-Host '[2/3] 编译安装器 ...' -ForegroundColor Cyan
@@ -74,19 +80,22 @@ $cscArgs = @(
     '/target:winexe'
     '/optimize+'
     ('/out:' + $OutExe)
-    ('/resource:' + $ZipPath + ',TYCHAT_PAYLOAD')
-    # 安装器用 Inno Setup 的经典安装图标（SetupClassicIcon），与程序图标区分开
-    '/win32icon:' + (Join-Path $Root 'installer\csharp\setup.ico')
+    # 卸载器不嵌 payload；安装器嵌入 zip
+    $(if ($Uninstaller) { '' } else { '/resource:' + $ZipPath + ',TYCHAT_PAYLOAD' })
+    ('/win32icon:' + (Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))))
     ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
 ) + $refs + @($SrcFile)
 
 # 没有图标就跳过，避免编译失败
-if (-not (Test-Path (Join-Path $Root 'installer\csharp\setup.ico'))) {
+if (-not (Test-Path (Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))))) {
     $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32icon:*' }
 }
 if (-not (Test-Path (Join-Path $Root 'installer\csharp\app.manifest'))) {
     $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32manifest:*' }
 }
+
+# 过滤掉空字符串（卸载器模式下 /resource 项为空）
+$cscArgs = $cscArgs | Where-Object { $_ -ne '' -and $null -ne $_ }
 
 & $Csc @cscArgs
 if ($LASTEXITCODE -ne 0) { throw "C# 编译失败（退出码 $LASTEXITCODE）" }

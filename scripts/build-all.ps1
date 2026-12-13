@@ -67,6 +67,10 @@ Step '3/6 编译工具'
 & (Join-Path $Scripts 'build-client.ps1') -Backend
 
 # ---------------------------------------------------------------------------
+Step '3.4/6 编译独立卸载器'
+& (Join-Path $Scripts 'build-installer.ps1') -Uninstaller `
+    -OutFile (Join-Path $Root 'build\client\bin\Uninstall.exe')
+
 Step '3.5/6 签名可执行文件'
 & (Join-Path $Scripts 'sign.ps1') -Dirs (Join-Path $Root 'build\client\bin')
 
