@@ -1,0 +1,14 @@
+{
+  "name": "tychat-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TYChat 内网聊天服务端（零 npm 依赖）",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/hub.js",
+    "test": "node --test --test-isolation=none \"server/test/*.test.js\""
+  }
+}
