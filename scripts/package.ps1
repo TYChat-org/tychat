@@ -109,14 +109,13 @@ Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
 Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 
 # ---------------------------------------------------------------------------
-Write-Host '[5/6] 写入启动脚本 ...' -ForegroundColor Cyan
-$launcher = @'
-@echo off
-setlocal
-cd /d "%~dp0"
-"%~dp0node\node.exe" "%~dp0server\hub.js" %*
-'@
-Set-Content -Path (Join-Path $DistDir 'start-hub.cmd') -Value $launcher -Encoding ascii
+Write-Host '[5/6] 拷贝服务端启动器 ...' -ForegroundColor Cyan
+$backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
+if (-not (Test-Path $backend)) {
+    throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
+}
+Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
+Write-Host '      TYChat-backend.exe'
 
 # ---------------------------------------------------------------------------
 Write-Host '[6/6] 统计 ...' -ForegroundColor Cyan

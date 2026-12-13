@@ -29,14 +29,14 @@ function Step([string]$text) {
 }
 
 # ---------------------------------------------------------------------------
-Step '1/5 编译客户端'
+Step '1/6 编译客户端'
 & (Join-Path $Scripts 'build-client.ps1')
 $exe = Join-Path $Root 'build\client\bin\tychat.exe'
 if (-not (Test-Path $exe)) { throw '客户端编译失败' }
 
 # ---------------------------------------------------------------------------
 if (-not $SkipTests) {
-    Step '2/5 编译并运行测试'
+    Step '2/6 编译并运行测试'
     & (Join-Path $Scripts 'build-client.ps1') -Test
 
     $oldPath = $env:PATH
@@ -62,16 +62,17 @@ if (-not $SkipTests) {
 }
 
 # ---------------------------------------------------------------------------
-Step '3/5 编译探测工具'
+Step '3/6 编译工具'
 & (Join-Path $Scripts 'build-client.ps1') -Tool
+& (Join-Path $Scripts 'build-client.ps1') -Backend
 
 # ---------------------------------------------------------------------------
-Step '4/5 打包便携目录'
+Step '4/6 打包便携目录'
 & (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir
 
 # ---------------------------------------------------------------------------
 if (-not $NoInstaller) {
-    Step '5/5 打包安装器'
+    Step '5/6 打包安装器'
 
     $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
     if (-not (Test-Path $makensis)) { throw "缺少 NSIS: $makensis" }
@@ -100,6 +101,7 @@ Write-Host '产物:'
 Write-Host '  build/client/bin/tychat.exe        客户端'
 Write-Host '  build/client/bin/tychat-tests.exe  测试'
 Write-Host '  build/client/bin/tychat-probe.exe  探测工具'
+Write-Host '  build/client/bin/TYChat-backend.exe 服务端启动器'
 Write-Host '  dist/TYChat/                       便携目录'
 if (-not $NoInstaller) {
     Write-Host '  dist/TYChat-Setup-0.1.0.exe        安装包'
