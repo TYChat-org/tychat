@@ -73,6 +73,7 @@ TYChat 需要放行：
 | 端口 | 协议 | 用途 |
 |---|---|---|
 | 8418 | TCP | 聊天连接（可自定义） |
+| 8419 | TCP | 文件上传/下载（默认主端口 + 1，可用 `--httpPort` 改） |
 | 47811 | UDP | 服务器发现 |
 
 ---
@@ -109,15 +110,18 @@ TYChat-Setup-0.1.0.exe /S /D=C:\Tools\TYChat
 
 | 位置 | 内容 | 备份建议 |
 |---|---|---|
-| `%APPDATA%\TYChat\tychat.db` | 全部消息历史 | **定期复制**（Hub 那台机器） |
+| `%APPDATA%\TYChat\tychat.db` | 全部消息历史 + 文件元数据 | **定期复制**（Hub 那台机器） |
 | `%APPDATA%\TYChat\tychat.db-wal` | WAL 日志 | 与 db 一起复制 |
+| `%APPDATA%\TYChat\files\` | 上传的文件实体 | **一起备份**，只备份 db 会导致文件消息点不开 |
 | `%APPDATA%\TYChat\TYChat.ini` | 客户端偏好 | 可选 |
 
 **备份方法**（停 Hub 后复制最稳）：
 
 ```powershell
 # 停止 Hub（Ctrl+C），然后：
-Copy-Item "$env:APPDATA\TYChat\tychat.db*" "D:\backup\tychat-$(Get-Date -Format yyyyMMdd)" -Force
+$dst = "D:\backup\tychat-$(Get-Date -Format yyyyMMdd)"
+Copy-Item "$env:APPDATA\TYChat\tychat.db*" $dst -Force
+Copy-Item "$env:APPDATA\TYChat\files" $dst -Recurse -Force
 ```
 
 **恢复**：把 `tychat.db` 放回原位置，重新启动 Hub。
@@ -145,8 +149,9 @@ Copy-Item "$env:APPDATA\TYChat\tychat.db*" "D:\backup\tychat-$(Get-Date -Format 
 | 项 | 建议 |
 |---|---|
 | 邀请码 | 定期更换（改 `start-hub.cmd` 里的 `--invite`）；不要贴在公共区域 |
-| 传输加密 | 当前版本内网明文传输，**不要把 8418 端口暴露到公网** |
-| 访问控制 | 内网本身要可信；不可信网段请加防火墙规则限制 8418 |
+| 传输加密 | 当前版本内网明文传输，**不要把 8418 / 8419 端口暴露到公网** |
+| 访问控制 | 内网本身要可信；不可信网段请加防火墙规则限制 8418 / 8419 |
+| 文件下载 | 文件下载只校验登录态，不校验归属；同服务器在线用户都能下载已上传文件，敏感文件不要走 TYChat |
 | 数据加密 | 数据库未加密，涉及敏感信息请加密磁盘（BitLocker） |
 | 账号 | 当前按昵称识别用户，同名会共用账号，建议要求昵称唯一 |
 
@@ -160,6 +165,7 @@ Copy-Item "$env:APPDATA\TYChat\tychat.db*" "D:\backup\tychat-$(Get-Date -Format 
 | 消息吞吐 | 每秒数百条 | SQLite WAL 写入 |
 | 存储占用 | 约 1 KB / 千条短消息 | 纯文本消息很小 |
 | 数据库大小 | 10 万条约 30–50 MB | 直接复制即可备份 |
+| 文件存储 | 按实际上传量累计 | 存在 `files\` 目录，不自动清理；单文件默认上限 200 MB（`--maxFileSize` 调） |
 
 ---
 
@@ -178,4 +184,10 @@ Hub 挂了或网络断了。恢复后客户端会自动重连（退避 1→30 �
 Hub 那台机器上的 `tychat.db` 是唯一真相。换 Hub 就把这个文件带走。
 
 **Q：能跨网段/跨 VLAN 吗？**
-UDP 发现跨不了，但手动填 IP 可以直连（需路由放行 8418）。
+UDP 发现跨不了，但手动填 IP 可以直连（需路由放行 8418 和 8419）。
+
+**Q：发文件一直失败/卡在 0%？**
+先确认 Hub 启动日志里有 `文件服务 : HTTP xxxx` 一行；再检查防火墙是否放行了 8419（或 `--httpPort` 指定的端口）。客户端连上后会显示「文件服务未就绪」，说明服务端没下发 `file_token`。
+
+**Q：文件消息点开提示"文件不存在"？**
+Hub 的 `files\` 目录被删了，或者只恢复了 `tychat.db` 没恢复 `files\`。文件实体和数据库要一起备份。

@@ -18,8 +18,9 @@
 | 原生客户端 | Qt 6.8 Widgets，Win10 1809+ / Win11 |
 | 可靠投递 | 服务端先落库再回 ack；客户端 outbox 重连自动补发 |
 | 断点补拉 | 按全局单调 `seq` 补拉，重启不丢消息 |
+| 文件传输 | 走 Hub 的独立 HTTP 端口，流式上传下载，SHA-256 校验，单文件默认上限 200 MB |
 | 托盘常驻 | 关闭即最小化到托盘，新消息桌面通知 |
-| 单文件安装 | NSIS 打包，免管理员装到 `%LOCALAPPDATA%` |
+| 单文件安装 | 自解压安装器（.NET Framework 自带），装到 `%ProgramFiles%\\TYChat` |
 
 ## 安装包与插件
 
@@ -27,8 +28,8 @@
 
 | 包 | 大小 | 内容 |
 |---|---|---|
-| `TYChat-Setup-0.1.0.exe` | 14 MB | 客户端 + 空的 `ExPlugin` 目录 |
-| `TYChat-Hub-Setup.exe` | ~30 MB | Hub 插件安装程序（可选） |
+| `TYChat-Setup-0.1.0.exe` | 14.2 MB | 客户端 + `ExPlugin`（含内置 ExPluginManager） |
+| `TYChat-Hub-Setup.exe` | 33 MB | Hub 插件安装程序（可选） |
 
 ### 插件机制
 
@@ -38,7 +39,9 @@
 <TYChat 安装目录>\
 ├── tychat.exe
 ├── Uninstall.exe
-└── ExPlugin\              ← 插件根目录（安装包自带，初始为空）
+└── ExPlugin\              ← 插件根目录（安装包自带，内含官方 ExPluginManager）
+    ├── ExPluginManager\   ← 内置插件管理器（不可删除/禁用）
+    │   └── plugin.json
     └── hub\               ← 装 Hub 插件后出现
         ├── plugin.json
         ├── TYChat-backend.exe
@@ -49,7 +52,21 @@
 - 有 `type: "server"` 的插件时，主程序「服务」菜单出现「启动服务端」
 - 没有插件时，菜单显示「未安装服务端插件」，并提供「打开插件目录」
 - 插件以**独立进程**运行，主程序退出不影响它
-- 卸载插件：直接删掉 `ExPlugin\<id>` 目录
+- 插件可以在 `plugin.json` 里声明菜单项（`ui.menu`）和右侧面板（`ui.panel`），主程序按声明渲染，**不执行插件代码**
+
+### 插件管理
+
+右侧「插件管理」页由内置插件 `ExPluginManager` 提供，支持：
+
+| 操作 | 说明 |
+|---|---|
+| 列出 | 显示 id / 名称 / 版本 / 类型 / 状态 / 路径 |
+| 启用 / 禁用 | 禁用即把目录改名为 `_disabled_<id>`，重启后不再加载 |
+| 备份 | 复制到 `ExPlugin/.backups/<id>-<时间戳>/` |
+| 还原 | 从备份列表选一个还原覆盖 |
+| 删除 | 删除插件目录（内置插件受保护） |
+| 安装 | 选择含 `plugin.json` 的目录，复制进 `ExPlugin` |
+| 打开目录 | 资源管理器直达插件根目录 |
 
 完整规范见 [docs/plugin.md](docs/plugin.md)。
 
@@ -76,7 +93,7 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 > 只聊天不建服务器的机器，装客户端就够了，不用装 Hub 插件。
 
-## 快速开始# 快速开始
+## 快速开始
 
 ### 1. 安装
 
@@ -94,7 +111,8 @@ TYChat-Hub-Setup.exe /uninstall /S
 ========================================================
   TYChat Hub  ·  研发部
 ========================================================
-  监听端口 : 8418
+  监听地址 : 0.0.0.0:8418
+  文件服务 : HTTP 8419（上限 200 MB）
   发现端口 : 47811 (UDP)
   邀请码   : ABC123
   数据库   : tychat.db
@@ -119,6 +137,13 @@ TYChat-Hub-Setup.exe /uninstall /S
 - 右侧是在线成员，**点名字即可开私聊**
 - `Enter` 发送，`Shift+Enter` 换行
 - 关闭窗口会最小化到托盘，双击托盘图标恢复
+
+### 5. 发文件
+
+- 点输入框左侧的 **📎** 选文件，上传完成后消息里出现文件卡片
+- 其他人在气泡上**双击**即可保存到本地
+- 上传/下载都有进度，完成后校验 SHA-256
+- 单文件默认上限 200 MB（Hub 启动参数 `--maxFileSize` 可调）
 
 ---
 
@@ -166,7 +191,7 @@ start-hub.cmd --port 9000 --invite MYCODE --name "研发部" --db D:\tychat\data
 | Node.js | 24.x | 需内置 `node:sqlite`（22.5+） |
 | Qt | 6.8.3 MinGW 套件 | **必须 MinGW 版**，不能与 MSVC 混编 |
 | MinGW | 随 Qt 附带（GCC 13.1.0） | ABI 必须与 Qt 匹配 |
-| NSIS | 3.13 | 生成安装包 |
+| .NET Framework | 4.8（Win10 1809+ 自带） | 编译安装器用 `csc.exe`，运行期系统自带 |
 | PowerShell | 7.x | 构建脚本 |
 
 ### 一键构建
@@ -181,20 +206,24 @@ pwsh -NoProfile -File scripts\build-all.ps1
 build/client/bin/tychat.exe          客户端
 build/client/bin/tychat-tests.exe    单元与渲染测试
 build/client/bin/tychat-probe.exe    连通性探测工具
-dist/TYChat/                         客户端便携目录（含空 ExPlugin）
+build/client/bin/tychat-filetest.exe 文件传输端到端验证工具
+build/client/bin/TYChat-backend.exe  Hub 启动器
+dist/TYChat/                         客户端便携目录（含 ExPlugin）
 dist/TYChat-Hub-Plugin/              Hub 插件目录
 dist/TYChat-Setup-0.1.0.exe          客户端安装包
-dist/TYChat-Setup-0.1.0.exe          安装包
+dist/TYChat-Hub-Setup.exe            Hub 插件安装包
 ```
 
 ### 分步构建
 
 ```powershell
-pwsh -File scripts\build-client.ps1            # 客户端
-pwsh -File scripts\build-client.ps1 -Test      # 测试
-pwsh -File scripts\build-client.ps1 -Tool      # 探测工具
-pwsh -File scripts\package.ps1                 # 便携目录
-makensis installer\tychat.nsi                  # 安装包
+pwsh -File scripts\build-client.ps1                       # 客户端
+pwsh -File scripts\build-client.ps1 -Test                 # 测试
+pwsh -File scripts\build-client.ps1 -Tool                 # 探测工具
+pwsh -File scripts\build-client.ps1 -Tool -ToolName filetest  # 文件传输验证工具
+pwsh -File scripts\build-client.ps1 -Backend              # Hub 启动器
+pwsh -File scripts\package.ps1                            # 便携目录
+pwsh -File scripts\build-installer.ps1                    # 客户端安装包
 ```
 
 ### ⚠️ 中文路径限制
@@ -221,13 +250,14 @@ makensis installer\tychat.nsi                  # 安装包
 ┌──────────────────────┐        ┌──────────────────────┐
 │  tychat.exe (Qt 6)   │◄─TCP──►│  node.exe + hub.js   │
 │  Widgets 原生 GUI     │  :8418  │  中转 / 落库 / 扇出   │
-└──────────────────────┘        └──────────┬───────────┘
-         ▲                                  │
-         │ UDP :47811 广播发现                ▼
-         └──────────────────────   SQLite (WAL)
+└──────────┬───────────┘        └──────────┬───────────┘
+           │ HTTP :8419                     │
+           │ 文件上传 / 下载                 ▼
+           └──────────────────►  files\ + SQLite (WAL)
 ```
 
 - **传输**：TCP 上 `[uint32 大端长度][UTF-8 JSON]` 帧，单帧上限 1 MiB
+- **文件**：独立 HTTP 端口，`Authorization: Bearer <file_token>`，流式读写，SHA-256 校验
 - **排序**：只认服务端分配的全局单调 `seq`，不认客户端时间戳
 - **去重**：只认客户端生成的 UUIDv7 `id`
 - **持久化**：服务端先写库再回 `chat.ack`
@@ -244,14 +274,15 @@ TYChat/
 │   ├── frame.js                帧编解码
 │   ├── proto.js                信封与 UUIDv7
 │   ├── store.js                SQLite 存储层
+│   ├── files.js                HTTP 文件上传/下载服务
 │   ├── discovery.js            UDP 广播发现
-│   └── test/                   测试（74 项）
+│   └── test/                   测试（99 项）
 ├── client/                     Qt 客户端
-│   ├── src/core/               协议、网络、发现、会话模型
-│   ├── src/ui/                 登录面板、主窗口、气泡委托
-│   ├── tests/                  测试（86 项，含离屏渲染验证）
-│   └── tools/probe.cpp         连通性探测工具
-├── installer/tychat.nsi        NSIS 安装器
+│   ├── src/core/               协议、网络、发现、会话模型、文件传输、插件扫描
+│   ├── src/ui/                 登录面板、主窗口、气泡委托、插件管理面板
+│   ├── tests/                  测试（227 项，含离屏渲染验证）
+│   └── tools/                  probe / filetest / backend 三个工具
+├── installer/csharp/           C# 自解压安装器（客户端 + Hub 插件）
 └── scripts/                    构建脚本
 ```
 
@@ -274,12 +305,14 @@ build\client\bin\tychat-tests.exe
 
 | 套件 | 项数 | 覆盖 |
 |---|---|---|
-| server (Node) | 88 | 帧编解码、存储、Hub 端到端、UDP 发现 |
+| server (Node) | 99 | 帧编解码、存储、Hub 端到端、UDP 发现、文件服务、文件传输全链路 |
 | protocol | 56 | 帧、信封、UUIDv7、目标类型 |
 | netclient | 28 | 握手、收发、重连、鉴权失败 |
 | discovery | 28 | 网卡筛选、地址打分、端到端 |
 | session | 50 | 排序、去重、未读、乐观发送、presence |
-| render | 11 | 气泡离屏渲染（数像素验证） |
+| plugin | 32 | 插件扫描、manifest 校验、路径穿越防护 |
+| fileclient | 12 | 配置、URL 构造、缺失文件、超限、未就绪 |
+| render | 21 | 气泡离屏渲染（数像素验证，明暗双主题） |
 
 ---
 
@@ -297,10 +330,13 @@ Test-NetConnection 10.0.0.5 -Port 8418
 # 3. 协议对不对？
 build\client\bin\tychat-probe.exe --host 10.0.0.5 --port 8418 --invite ABC123 --name 排错
 
-# 4. 发现协议通不通？（在 Hub 那台机器上看是否收到 DISCOVER）
+# 4. 文件传输链路通不通？（连上后自动上传并下载校验）
+build\client\bin\tychat-filetest.exe --host 10.0.0.5 --port 8418 --invite ABC123 --size 131072
+
+# 5. 发现协议通不通？（在 Hub 那台机器上看是否收到 DISCOVER）
 ```
 
-`tychat-probe` 会打印完整握手过程，卡在哪一步一目了然。
+`tychat-probe` 会打印完整握手过程，卡在哪一步一目了然；`tychat-filetest` 会打印上传进度、服务端 SHA-256 比对和下载校验结果。
 
 ---
 
@@ -340,8 +376,10 @@ build\client\bin\tychat-probe.exe --host 10.0.0.5 --port 8418 --invite ABC123 --
 | M1 | Node 服务端：TCP 帧、鉴权、单聊/群聊、SQLite、UDP 发现 | ✅ |
 | M2 | Qt 客户端核心：协议层、网络、发现、会话模型 | ✅ |
 | M3 | Qt 界面：登录、三栏布局、气泡、成员、托盘 | ✅ |
-| M4 | 打包：windeployqt、NSIS 安装器、跨语言联调 | ✅ |
+| M4 | 打包：windeployqt、C# 安装器、跨语言联调 | ✅ |
+| M5 | 插件框架：`ExPlugin` 目录、声明式 UI 注入、内置 ExPluginManager | ✅ |
+| M6 | 文件传输：HTTP 文件服务、📎 上传、双击下载、SHA-256 校验 | ✅ |
 
 ## License
 
-内部使用。第三方组件：Qt 6.8（LGPLv3，动态链接）、Node.js（MIT）、NSIS（zlib/libpng）。
+内部使用。第三方组件：Qt 6.8（LGPLv3，动态链接）、Node.js（MIT）。

@@ -226,8 +226,15 @@ TYChat 插件目录
   把插件目录（含 plugin.json）整个拷进来即可，例如：
     ExPlugin\hub\plugin.json
 
+管理插件（推荐）：
+  打开 TYChat → 右侧「插件」标签页（由内置插件 ExPluginManager 提供），
+  可列出、启用/禁用、备份、还原、删除、安装插件，不用手动动文件。
+
 卸载插件：
-  删掉对应的子目录。
+  删掉对应的子目录，或在「插件」页里点删除。
+
+注意：
+  ExPluginManager 是内置插件，不能删除或禁用。
 
 插件规范见安装目录外的 docs\plugin.md。
 '@
