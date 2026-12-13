@@ -41,7 +41,11 @@
 
 ### 1. 安装
 
-双击 `TYChat-Setup-0.1.0.exe`，一路下一步。装到 `%LOCALAPPDATA%\Programs\TYChat`，不需要管理员权限。
+双击 `TYChat-Setup-0.1.0.exe`，一路下一步。
+
+- 装到 `C:\Program Files\TYChat`（**需要管理员权限，会弹 UAC**）
+- 安装时会自动把代码签名证书导入系统受信任根，装完后所有文件签名状态为「有效」
+- 快捷方式建在「所有用户」的开始菜单和桌面
 
 ### 2. 在一台常开的机器上启动 Hub
 
@@ -161,6 +165,16 @@ makensis installer\tychat.nsi                  # 安装包
 因此**唯一官方构建入口是 `scripts\` 下的 PowerShell 脚本** —— 它们把工作目录切到 `client/`，只向工具链传 ASCII 相对路径，并在 `%TEMP%` 里完成 windeployqt 部署。`client/CMakeLists.txt` 仅作参考保留。
 
 ---
+
+## 数字签名
+
+所有可执行文件与安装包都用 `CN=neolxsky` 的代码签名证书签名：
+
+- 安装器启动时会自动把该证书导入「受信任的根证书颁发机构」，因此装完后的程序签名状态为**有效**
+- 如果安装器本身还没被信任（首次安装），Windows 可能提示一次「未知发布者」，点「仍要运行」即可
+- 也可以先以管理员身份运行 `scripts\trust-cert.ps1` 手动导入
+
+> 这是自签名证书，不是商业 CA 签发的。Windows SmartScreen 仍可能对下载来源提示风险，这是正常现象。
 
 ## 架构
 

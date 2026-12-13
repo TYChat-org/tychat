@@ -76,11 +76,15 @@ $cscArgs = @(
     ('/out:' + $OutExe)
     ('/resource:' + $ZipPath + ',TYCHAT_PAYLOAD')
     '/win32icon:' + (Join-Path $Root 'installer\csharp\app.ico')
+    ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
 ) + $refs + @($SrcFile)
 
 # 没有图标就跳过，避免编译失败
 if (-not (Test-Path (Join-Path $Root 'installer\csharp\app.ico'))) {
     $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32icon:*' }
+}
+if (-not (Test-Path (Join-Path $Root 'installer\csharp\app.manifest'))) {
+    $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32manifest:*' }
 }
 
 & $Csc @cscArgs
