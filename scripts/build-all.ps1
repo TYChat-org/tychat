@@ -72,13 +72,11 @@ Step '4/6 打包便携目录'
 
 # ---------------------------------------------------------------------------
 if (-not $NoInstaller) {
-    Step '5/6 打包安装器'
+    Step '5/6 打包安装器（C#）'
 
-    $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
-    if (-not (Test-Path $makensis)) { throw "缺少 NSIS: $makensis" }
-
-    & $makensis /V2 (Join-Path $Root 'installer\tychat.nsi')
-    if ($LASTEXITCODE -ne 0) { throw 'NSIS 编译失败' }
+    # 用 C# 自写安装器：不写 %TEMP%，不依赖 NSIS/Inno 运行时
+    & (Join-Path $Scripts 'build-installer.ps1')
+    if ($LASTEXITCODE -ne 0) { throw '安装器编译失败' }
 
     $setup = Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe'
     if (Test-Path $setup) {
