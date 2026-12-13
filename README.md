@@ -53,15 +53,26 @@
 
 完整规范见 [docs/plugin.md](docs/plugin.md)。
 
-### Hub 插件
+### Hub 插件安装
 
-`TYChat-Hub-Setup.exe` 会：
+双击 `TYChat-Hub-Setup.exe`，它会：
 
-1. 自动查找 TYChat 主程序安装目录（注册表 + 常见路径）
-2. 找不到时提示手动指定
-3. 把 Hub 文件解压到 `<主程序目录>\ExPlugin\hub\`
+1. **自动查找**主程序安装目录（先读注册表，再试 `%ProgramFiles%\TYChat` 等常见路径）
+2. 找不到时弹出目录选择框，手动指定含 `tychat.exe` 的文件夹
+3. 校验目标目录确实是 TYChat（必须有 `tychat.exe`）
+4. 把 Hub 解压到 `<主程序目录>\ExPlugin\hub\`
 
-装完后重启主程序，「服务」菜单里就有「启动服务端」了。
+装完后**重启主程序**，「服务」菜单里就有「启动服务端」了。
+
+卸载插件：再次运行安装器加 `/uninstall`，或者直接删掉 `ExPlugin\hub` 目录。
+
+```powershell
+# 静默安装到指定目录
+TYChat-Hub-Setup.exe /S /DIR="C:\Program Files\TYChat"
+
+# 静默卸载
+TYChat-Hub-Setup.exe /uninstall /S
+```
 
 > 只聊天不建服务器的机器，装客户端就够了，不用装 Hub 插件。
 

@@ -17,18 +17,31 @@ param(
     [string]$DistDir = '',
     [string]$OutFile = '',
     # 生成独立的 Uninstall.exe：不内嵌 payload，使用红色卸载图标
-    [switch]$Uninstaller
+    [switch]$Uninstaller,
+    # 生成 Hub 插件安装程序
+    [switch]$Hub
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 
-$Root    = Split-Path -Parent $PSScriptRoot
-$PayloadDir = if ($DistDir) { $DistDir } else { Join-Path $Root 'dist\TYChat' }
-$WorkDir = Join-Path $Root 'build\installer'
-$ZipPath = Join-Path $WorkDir 'payload.zip'
-$SrcFile = Join-Path $Root 'installer\csharp\TYChatSetup.cs'
-$OutExe  = if ($OutFile) { $OutFile } else { Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe' }
+$Root = Split-Path -Parent $PSScriptRoot
+
+if ($Hub) {
+    $PayloadDir  = if ($DistDir) { $DistDir } else { Join-Path $Root 'dist\TYChat-Hub-Plugin' }
+    $PayloadName = 'TYCHAT_HUB_PAYLOAD'
+    $SrcFile     = Join-Path $Root 'installer\csharp\HubSetup.cs'
+    $OutExe      = if ($OutFile) { $OutFile } else { Join-Path $Root 'dist\TYChat-Hub-Setup.exe' }
+    $WorkDir     = Join-Path $Root 'build\installer-hub'
+} else {
+    $PayloadDir  = if ($DistDir) { $DistDir } else { Join-Path $Root 'dist\TYChat' }
+    $PayloadName = 'TYCHAT_PAYLOAD'
+    $SrcFile     = Join-Path $Root 'installer\csharp\TYChatSetup.cs'
+    $OutExe      = if ($OutFile) { $OutFile } else { Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe' }
+    $WorkDir     = Join-Path $Root 'build\installer'
+}
+
+$ZipPath = Join-Path $WorkDir 'payload.zip' 
 
 $Csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $NetDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
@@ -81,7 +94,7 @@ $cscArgs = @(
     '/optimize+'
     ('/out:' + $OutExe)
     # 卸载器不嵌 payload；安装器嵌入 zip
-    $(if ($Uninstaller) { '' } else { '/resource:' + $ZipPath + ',TYCHAT_PAYLOAD' })
+    $(if ($Uninstaller) { '' } else { '/resource:' + $ZipPath + ',' + $PayloadName })
     ('/win32icon:' + (Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))))
     ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
 ) + $refs + @($SrcFile)
