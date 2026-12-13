@@ -28,9 +28,9 @@ OUT_ICO = os.path.join(ROOT, 'installer', 'csharp', 'setup-dark.ico')
 PREVIEW = os.path.join(ROOT, 'build', 'tmp', 'inno7-dark-256.png')
 
 # 暗色配色
-C_LINE = (208, 212, 218)     # #d0d4da
+C_LINE = (154, 160, 168)     # #9aa0a8
 C_ARROW = (76, 141, 255)     # #4c8dff
-C_DECO = (154, 160, 168)     # #9aa0a8
+C_DECO = (107, 114, 128)     # #6b7280
 
 
 def classify(r, g, b):
@@ -73,7 +73,7 @@ def remap(img):
             else:
                 # 灰阶：按反相后压到 [0.72, 1.0] 区间，避免纯白刺眼
                 inv = 1.0 - min(1.0, lum / 255.0)
-                k = 0.72 + 0.28 * inv
+                k = 0.62 + 0.38 * inv
                 col = tuple(int(c * k) for c in C_LINE)
                 dst[x, y] = (col[0], col[1], col[2], a)
 
