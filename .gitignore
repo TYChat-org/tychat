@@ -1,0 +1,53 @@
+# 构建产物
+/build/
+/dist/
+/out/
+
+# Qt / CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.pro.user
+*.qmake.stash
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+object_script.*
+*.o
+*.obj
+
+# 客户端编译中间产物
+client/build/
+client/release/
+client/debug/
+
+# 安装器 payload（由构建脚本填充）
+installer/payload/
+installer/bin/
+
+# 运行时数据（绝不提交）
+*.db
+*.db-wal
+*.db-shm
+/data/
+*.log
+
+# 依赖与缓存
+node_modules/
+.npm/
+.cache/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 临时文件
+*.tmp
+*.bak
+_trash/
