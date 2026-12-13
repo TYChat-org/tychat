@@ -75,8 +75,8 @@ if ($HubPlugin) {
     }
     Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 
-    # 插件清单
-    $manifest = @{
+    # 插件清单（含 UI 注入声明）
+    $manifest = [ordered]@{
         id          = 'hub'
         name        = 'TYChat 服务端'
         version     = '0.1.0'
@@ -84,9 +84,45 @@ if ($HubPlugin) {
         entry       = 'TYChat-backend.exe'
         description = '内置 Hub，让本机成为聊天服务器'
         author      = 'neolxsky'
-    } | ConvertTo-Json
+        ui          = [ordered]@{
+            menu  = @(
+                [ordered]@{ label = '启动服务端'; action = 'launch' }
+                [ordered]@{ label = '打开数据目录'; action = 'open'; target = '%APPDATA%\TYChat' }
+            )
+            panel = [ordered]@{ title = '服务端'; file = 'panel.html' }
+        }
+    }
 
-    Set-Content -Path (Join-Path $DistDir 'plugin.json') -Value $manifest -Encoding utf8
+    $manifest | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path $DistDir 'plugin.json') -Encoding utf8
+
+    # 侧栏面板
+    $panel = @'
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: "Microsoft YaHei UI", sans-serif; font-size: 12px; color: #333; margin: 12px; }
+  h3 { margin: 0 0 10px 0; font-size: 14px; }
+  p { margin: 8px 0; line-height: 1.6; }
+  ul { margin: 8px 0 8px 18px; padding: 0; line-height: 1.8; }
+  code { background: #f2f3f5; padding: 1px 4px; border-radius: 3px; }
+  .hint { color: #888; font-size: 11px; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <h3>TYChat 服务端</h3>
+  <p>点击顶部菜单 <b>服务 → 启动服务端</b> 开始。</p>
+  <ul>
+    <li>首次启动会询问名称、端口、邀请码</li>
+    <li>启动后同事用客户端连接本机 IP</li>
+    <li>关闭服务端窗口即停止服务</li>
+  </ul>
+  <p class="hint">聊天记录保存在 <code>%APPDATA%\TYChat\tychat.db</code></p>
+</body>
+</html>
+'@
+    Set-Content -Path (Join-Path $DistDir 'panel.html') -Value $panel -Encoding utf8
 
     Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
     $total = (Get-ChildItem -Path $DistDir -Recurse -File | Measure-Object -Property Length -Sum).Sum
