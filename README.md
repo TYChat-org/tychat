@@ -53,6 +53,12 @@ TYChat/
 | NSIS | `C:\Program Files (x86)\NSIS` 3.13 | 生成单文件安装器 |
 | PowerShell | 7.x | 构建脚本 |
 
+### ⚠️ 中文路径限制
+
+项目位于 `D:\我的小项目\TYChat`（路径含中文）。`CMake + mingw32-make` 在此路径下**无法工作**：make 调用 `cmake.exe` 时命令行按 ANSI 代码页转码，中文路径还原失败；`moc.exe` 同样会挂。
+
+因此**唯一官方构建入口是 `scripts/build-client.ps1`** —— 它把工作目录切到 `client/`，只向 `g++` / `moc` / `windres` 传 ASCII 相对路径，彻底绕开编码问题。`client/CMakeLists.txt` 仅作参考保留。
+
 ## 快速开始
 
 ```powershell
@@ -69,7 +75,7 @@ node server\hub.js
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| M0 | 协议规范、仓库骨架、构建脚手架 | 🚧 进行中 |
+| M0 | 协议规范、仓库骨架、构建脚手架 | ✅ 完成 |
 | M1 | Node 服务端：TCP 帧、鉴权、单聊/群聊、SQLite、UDP 发现 | ⬜ |
 | M2 | Qt 客户端核心：网络层、重连状态机、消息模型 | ⬜ |
 | M3 | Qt 界面：主窗口、会话列表、气泡、输入框、未读 | ⬜ |
