@@ -64,6 +64,7 @@ if (-not $SkipTests) {
 # ---------------------------------------------------------------------------
 Step '3/6 编译工具'
 & (Join-Path $Scripts 'build-client.ps1') -Tool
+& (Join-Path $Scripts 'build-client.ps1') -Tool -ToolName filetest
 & (Join-Path $Scripts 'build-client.ps1') -Backend
 
 # ---------------------------------------------------------------------------
@@ -119,6 +120,7 @@ Write-Host '产物:'
 Write-Host '  build/client/bin/tychat.exe        客户端'
 Write-Host '  build/client/bin/tychat-tests.exe  测试'
 Write-Host '  build/client/bin/tychat-probe.exe  探测工具'
+Write-Host '  build/client/bin/tychat-filetest.exe 文件传输验证工具'
 Write-Host '  build/client/bin/TYChat-backend.exe 服务端启动器'
 Write-Host '  dist/TYChat/                       客户端便携目录（含 ExPlugin）'
 Write-Host '  dist/TYChat-Hub-Plugin/            Hub 插件目录'
