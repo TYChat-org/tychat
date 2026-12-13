@@ -67,6 +67,9 @@ Step '3/6 编译工具'
 & (Join-Path $Scripts 'build-client.ps1') -Backend
 
 # ---------------------------------------------------------------------------
+Step '3.5/6 签名可执行文件'
+& (Join-Path $Scripts 'sign.ps1') -Dirs (Join-Path $Root 'build\client\bin')
+
 Step '4/6 打包便携目录（完整版 + 精简版）'
 & (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir
 & (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir -ClientOnly
@@ -85,6 +88,12 @@ if (-not $NoInstaller) {
         -DistDir (Join-Path $Root 'dist\TYChat-Client') `
         -OutFile (Join-Path $Root 'dist\TYChat-Client-Setup-0.1.0.exe')
     if ($LASTEXITCODE -ne 0) { throw '精简版安装器编译失败' }
+
+    Step '5.5/6 签名安装包'
+    & (Join-Path $Scripts 'sign.ps1') -Files @(
+        (Join-Path $Root 'dist\TYChat-Setup-0.1.0.exe')
+        (Join-Path $Root 'dist\TYChat-Client-Setup-0.1.0.exe')
+    )
 
     Write-Host ''
     foreach ($name in @('TYChat-Setup-0.1.0.exe', 'TYChat-Client-Setup-0.1.0.exe')) {
