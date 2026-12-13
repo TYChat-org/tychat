@@ -197,6 +197,23 @@ Write-Host '[4/6] 创建 ExPlugin 目录 ...' -ForegroundColor Cyan
 $pluginDir = Join-Path $DistDir 'ExPlugin'
 New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
 
+# 内置官方插件：插件管理器
+$builtinDir = Join-Path $pluginDir 'ExPluginManager'
+New-Item -ItemType Directory -Force -Path $builtinDir | Out-Null
+$builtinManifest = [ordered]@{
+    id          = 'ExPluginManager'
+    name        = '插件管理'
+    version     = '1.0.0'
+    type        = 'builtin'
+    entry       = ''
+    description = '管理已安装的插件：查看、启用/禁用、备份、还原、删除、安装'
+    author      = 'neolxsky'
+    ui          = [ordered]@{
+        panel = [ordered]@{ title = '插件'; type = 'plugin-manager' }
+    }
+}
+$builtinManifest | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path $builtinDir 'plugin.json') -Encoding utf8
+
 $readme = @'
 TYChat 插件目录
 
