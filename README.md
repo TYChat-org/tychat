@@ -122,8 +122,11 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 **记下邀请码**，发给同事。
 
-配置会存到 `%APPDATA%\TYChat\hub.config`。**下次启动直接回车就能复用**，
+配置会存到 `<安装目录>\ExPlugin\hub\settings\hub.config`。**下次启动直接回车就能复用**，
 想改端口/邀请码就在「直接使用这份配置启动？」时选 `n`。
+
+数据库、配置、状态、文件实体都在这个 `settings\` 目录里——不依赖 `%APPDATA%`，
+整个插件目录拷走就能迁移。
 
 「服务端」菜单里还有：
 
@@ -188,8 +191,14 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 | 位置 | 内容 |
 |---|---|
-| `%APPDATA%\TYChat\tychat.db` | 消息数据库（Hub 侧） |
+| `ExPlugin\hub\settings\tychat.db` | 消息数据库（Hub 侧） |
+| `ExPlugin\hub\settings\files\` | 上传的文件实体 |
+| `ExPlugin\hub\settings\hub.config` | 服务端配置（名称/端口/邀请码/库路径） |
+| `ExPlugin\hub\settings\hub.state` | 运行状态（PID、端口、邀请码） |
 | `%APPDATA%\TYChat\TYChat.ini` | 客户端登录偏好（服务器、端口、昵称，**不含邀请码**） |
+
+> 装在 `Program Files` 时普通用户写不了程序目录，此时会自动回退到
+> `%APPDATA%\TYChat`，启动时会有提示。
 
 ---
 

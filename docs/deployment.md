@@ -118,18 +118,25 @@ TYChat-Setup-0.1.0.exe /S /D=C:\Tools\TYChat
 
 | 位置 | 内容 | 备份建议 |
 |---|---|---|
-| `%APPDATA%\TYChat\tychat.db` | 全部消息历史 + 文件元数据 | **定期复制**（Hub 那台机器） |
-| `%APPDATA%\TYChat\tychat.db-wal` | WAL 日志 | 与 db 一起复制 |
-| `%APPDATA%\TYChat\files\` | 上传的文件实体 | **一起备份**，只备份 db 会导致文件消息点不开 |
+| `<安装目录>\ExPlugin\hub\settings\tychat.db` | 全部消息历史 + 文件元数据 | **定期复制**（Hub 那台机器） |
+| `<安装目录>\ExPlugin\hub\settings\tychat.db-wal` | WAL 日志 | 与 db 一起复制 |
+| `<安装目录>\ExPlugin\hub\settings\files\` | 上传的文件实体 | **一起备份**，只备份 db 会导致文件消息点不开 |
+| `<安装目录>\ExPlugin\hub\settings\hub.config` | 服务端配置（端口/邀请码/库路径） | 可选 |
 | `%APPDATA%\TYChat\TYChat.ini` | 客户端偏好 | 可选 |
+
+> 服务端数据不再放在 `%APPDATA%`，而是**跟着插件目录走**——整个
+> `ExPlugin\hub` 目录拷走就能迁移到另一台机器。
+> 如果装在 `Program Files` 且普通用户无写权限，会自动回退到 `%APPDATA%\TYChat`。
 
 **备份方法**（停 Hub 后复制最稳）：
 
 ```powershell
 # 停止 Hub（Ctrl+C），然后：
 $dst = "D:\backup\tychat-$(Get-Date -Format yyyyMMdd)"
-Copy-Item "$env:APPDATA\TYChat\tychat.db*" $dst -Force
-Copy-Item "$env:APPDATA\TYChat\files" $dst -Recurse -Force
+$hub = "C:\Program Files\TYChat\ExPlugin\hub\settings"
+Copy-Item "$hub\tychat.db*" $dst -Force
+Copy-Item "$hub\files" $dst -Recurse -Force
+Copy-Item "$hub\hub.config" $dst -Force
 ```
 
 **恢复**：把 `tychat.db` 放回原位置，重新启动 Hub。
