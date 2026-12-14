@@ -49,7 +49,7 @@
         └── server\*.js
 ```
 
-- 有 `type: "server"` 的插件时，主程序「服务」菜单出现「启动服务端」
+- 有 `type: "server"` 的插件时，主程序顶部出现独立的「服务端」菜单，含启动 / 停止 / 重启 / 运行状态
 - 没有插件时，菜单显示「未安装服务端插件」，并提供「打开插件目录」
 - 插件以**独立进程**运行，主程序退出不影响它
 - 插件可以在 `plugin.json` 里声明菜单项（`ui.menu`）和右侧面板（`ui.panel`），主程序按声明渲染，**不执行插件代码**
@@ -79,7 +79,7 @@
 3. 校验目标目录确实是 TYChat（必须有 `tychat.exe`）
 4. 把 Hub 解压到 `<主程序目录>\ExPlugin\hub\`
 
-装完后**重启主程序**，「服务」菜单里就有「启动服务端」了。
+装完后**重启主程序**，顶部就会出现「服务端」菜单，点「启动服务端」即可。
 
 卸载插件：再次运行安装器加 `/uninstall`，或者直接删掉 `ExPlugin\hub` 目录。
 
@@ -105,7 +105,7 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 ### 2. 在一台常开的机器上启动 Hub
 
-开始菜单 → TYChat → **启动服务端**，或者在安装目录运行 `start-hub.cmd`。
+打开 TYChat，点顶部 **服务端 → 启动服务端**。首次启动会弹出控制台，询问名称、端口、邀请码。
 
 ```
 ========================================================
@@ -167,9 +167,7 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 ### 换端口
 
-```cmd
-start-hub.cmd --port 9000 --invite MYCODE --name "研发部" --db D:\tychat\data.db
-```
+启动服务端后，在弹出控制台的交互提示里改端口、邀请码和名称即可（`TYChat-backend.exe` 不接受命令行参数，所有配置都在交互里完成）。
 
 客户端登录面板填对应的端口与邀请码即可。
 
@@ -322,7 +320,7 @@ build\client\bin\tychat-tests.exe
 
 ```powershell
 # 1. Hub 是否在跑？
-start-hub.cmd --port 8418 --invite ABC123
+#    客户端里点「服务端 → 运行状态…」，或看任务管理器里有没有 TYChat-backend.exe
 
 # 2. 端口通不通？
 Test-NetConnection 10.0.0.5 -Port 8418

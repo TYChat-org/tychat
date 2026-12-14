@@ -76,6 +76,7 @@ if ($HubPlugin) {
     Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 
     # 插件清单（含 UI 注入声明）
+    # menuTitle：本插件的菜单项不进「服务」菜单，而是单独组成顶级菜单「服务端」
     $manifest = [ordered]@{
         id          = 'hub'
         name        = 'TYChat 服务端'
@@ -85,9 +86,16 @@ if ($HubPlugin) {
         description = '内置 Hub，让本机成为聊天服务器'
         author      = 'neolxsky'
         ui          = [ordered]@{
-            menu  = @(
+            menuTitle = '服务端'
+            menu      = @(
                 [ordered]@{ label = '启动服务端'; action = 'launch' }
+                [ordered]@{ label = '停止服务端'; action = 'stop' }
+                [ordered]@{ label = '重启服务端'; action = 'restart' }
+                [ordered]@{ label = '-'; action = 'separator' }
+                [ordered]@{ label = '运行状态…'; action = 'status' }
+                [ordered]@{ label = '-'; action = 'separator' }
                 [ordered]@{ label = '打开数据目录'; action = 'open'; target = '%APPDATA%\TYChat' }
+                [ordered]@{ label = '打开插件目录'; action = 'open'; target = '%PLUGINDIR%' }
             )
             panel = [ordered]@{ title = '服务端'; file = 'panel.html' }
         }
@@ -112,10 +120,11 @@ if ($HubPlugin) {
 </head>
 <body>
   <h3>TYChat 服务端</h3>
-  <p>点击顶部菜单 <b>服务 → 启动服务端</b> 开始。</p>
+  <p>点击顶部菜单 <b>服务端 → 启动服务端</b> 开始。</p>
   <ul>
     <li>首次启动会询问名称、端口、邀请码</li>
     <li>启动后同事用客户端连接本机 IP</li>
+    <li>「服务端」菜单里可以停止、重启、查看运行状态</li>
     <li>关闭服务端窗口即停止服务</li>
   </ul>
   <p class="hint">聊天记录保存在 <code>%APPDATA%\TYChat\tychat.db</code></p>
