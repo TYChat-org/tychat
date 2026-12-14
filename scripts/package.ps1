@@ -97,6 +97,7 @@ if ($HubPlugin) {
                 [ordered]@{ label = '打开数据目录'; action = 'open'; target = '%APPDATA%\TYChat' }
                 [ordered]@{ label = '打开插件目录'; action = 'open'; target = '%PLUGINDIR%' }
             )
+            statusFile = '%APPDATA%\TYChat\hub.state'
             panel = [ordered]@{ title = '服务端'; file = 'panel.html' }
         }
     }
