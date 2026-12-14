@@ -35,7 +35,10 @@
 param(
     [string]$QtDir = 'D:\Qt\6.8.3\mingw_64',
     [switch]$SkipBuild,
-    [switch]$HubPlugin
+    [switch]$HubPlugin,
+    # 输出目录（默认 dist\TYChat-Hub-Plugin / dist\TYChat）
+    # 用于目标目录被占用时换个位置打包
+    [string]$OutDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +50,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 # 模式一：Hub 插件
 # ---------------------------------------------------------------------------
 if ($HubPlugin) {
-    $DistDir = Join-Path $Root 'dist\TYChat-Hub-Plugin'
+    $DistDir = if ($OutDir) { $OutDir } else { Join-Path $Root 'dist\TYChat-Hub-Plugin' }
 
     Write-Host '[1/3] 清理插件目录 ...' -ForegroundColor Cyan
     if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
@@ -146,7 +149,7 @@ if ($HubPlugin) {
 # 模式二：客户端
 # ---------------------------------------------------------------------------
 $ExeSrc  = Join-Path $Root 'build\client\bin\tychat.exe'
-$DistDir = Join-Path $Root 'dist\TYChat'
+$DistDir = if ($OutDir) { $OutDir } else { Join-Path $Root 'dist\TYChat' }
 
 if (-not $SkipBuild) {
     Write-Host '[1/6] 编译客户端 ...' -ForegroundColor Cyan
