@@ -51,7 +51,11 @@ try {
         $out = & $testsExe 2>&1
         $out | Select-String -Pattern '^\[|总计' | ForEach-Object { Write-Host ('   ' + $_.Line) }
         $clientOk = ($LASTEXITCODE -eq 0)
-        Report '客户端测试' $clientOk $(if ($clientOk) { '227 项' } else { '存在失败用例' })
+        $total = 0
+        foreach ($line in $out) {
+            if ("$line" -match '通过 (\d+) 项') { $total += [int]$Matches[1] }
+        }
+        Report '客户端测试' $clientOk $(if ($clientOk) { "$total 项" } else { '存在失败用例' })
     }
 
     # =======================================================================
