@@ -262,6 +262,19 @@ if (Test-Path $uninstaller) {
 Write-Host '[5/6] 校验插件框架 ...' -ForegroundColor Cyan
 Write-Host '      ExPlugin 已就绪（当前为空，等待安装插件）'
 
+# JS 插件 SDK：随包分发，插件作者复制 sdk/node/xpr.cjs 到自己的插件目录即可用
+$sdkSrc = Join-Path $Root 'sdk\node'
+if (Test-Path $sdkSrc) {
+    $sdkDst = Join-Path $DistDir 'sdk\node'
+    New-Item -ItemType Directory -Force -Path $sdkDst | Out-Null
+    Get-ChildItem -Path $sdkSrc -File | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path $sdkDst $_.Name) -Force
+    }
+    Write-Host '      JS 插件 SDK 已随包分发（sdk/node/xpr.cjs）'
+} else {
+    Write-Host '      [警告] 找不到 sdk\node，跳过 SDK 分发' -ForegroundColor Yellow
+}
+
 # ---------------------------------------------------------------------------
 Write-Host '[6/6] 统计 ...' -ForegroundColor Cyan
 $total = (Get-ChildItem -Path $DistDir -Recurse -File | Measure-Object -Property Length -Sum).Sum
