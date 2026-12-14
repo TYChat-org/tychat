@@ -81,6 +81,7 @@ if ($HubPlugin) {
     # 插件清单（含 UI 注入声明）
     # menuTitle：本插件的菜单项不进「服务」菜单，而是单独组成顶级菜单「服务端」
     $manifest = [ordered]@{
+        apiVersion  = 1
         id          = 'hub'
         name        = 'TYChat 服务端'
         version     = '0.1.0'
@@ -214,6 +215,7 @@ New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
 $builtinDir = Join-Path $pluginDir 'ExPluginManager'
 New-Item -ItemType Directory -Force -Path $builtinDir | Out-Null
 $builtinManifest = [ordered]@{
+    apiVersion  = 1
     id          = 'ExPluginManager'
     name        = '插件管理'
     version     = '1.0.0'

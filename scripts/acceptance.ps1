@@ -58,6 +58,14 @@ try {
         Report '客户端测试' $clientOk $(if ($clientOk) { "$total 项" } else { '存在失败用例' })
     }
 
+    # 插件契约一致性：代码里的方法名必须都写在 docs/plugin-api.md 里
+    $contractScript = Join-Path $Root 'scripts\check-contract.mjs'
+    if (Test-Path $contractScript) {
+        $contractOut = & node $contractScript 2>&1
+        $contractOk = ($LASTEXITCODE -eq 0)
+        Report '插件契约一致性' $contractOk $(if ($contractOk) { '方法名与文档一致' } else { ($contractOut -join ' ') })
+    }
+
     # =======================================================================
     Write-Host ''
     Write-Host '=== 3/5 跨语言联调（Node Hub ↔ C++ 客户端）===' -ForegroundColor Cyan

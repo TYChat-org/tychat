@@ -70,6 +70,29 @@
 
 完整规范见 [docs/plugin.md](docs/plugin.md)。
 
+### 插件开发
+
+安装包自带 **JS 插件 SDK**（`<安装目录>/sdk/node/xpr.cjs`），复制到插件目录即可用 JS 写插件——
+跑在独立进程里，**不依赖 C++ ABI 与 Qt 版本**，主程序升级不用重编译。
+
+```js
+const { connect } = require('./xpr.cjs');
+const host = connect();                       // 自动握手
+host.on('chat.message.inbound', (p) => {      // 需在清单 subscriptions 声明
+  if (p.message.text === '!hello') host.chat.send(p.message.conversationId, '你好');
+});
+```
+
+| 文档 | 内容 |
+|---|---|
+| [docs/plugin-guide.md](docs/plugin-guide.md) | **从零写一个插件**（5 分钟上手、坑位、调试） |
+| [docs/plugin-api.md](docs/plugin-api.md) | 运行期契约：RPC 方法 / 事件 / 权限 / 槽位（已冻结 apiVersion=1） |
+| [docs/plugin.md](docs/plugin.md) | 目录结构与 `plugin.json` 字段 |
+| [docs/plugin-kernel-v1.md](docs/plugin-kernel-v1.md) | 内核设计与里程碑（M0–M6） |
+
+插件负责的事：订阅事件、调 RPC、贡献菜单与面板、在 outbound 管道里改写或拦截消息。
+**首次启用或清单变更时必须由用户确认权限**，确认后记住清单指纹。
+
 ### Hub 插件安装
 
 双击 `TYChat-Hub-Setup.exe`，它会：
