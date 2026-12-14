@@ -66,11 +66,22 @@ if ($Uninstaller) {
     if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory(
-        $PayloadDir, $ZipPath,
-        [System.IO.Compression.CompressionLevel]::Optimal,
-        $false  # 不要把 TYChat 这一层目录也压进去
-    )
+
+    # 手动建 zip 而不是 CreateFromDirectory：要排除 settings\（插件运行期数据），
+    # 否则安装包里会带上别人的配置和聊天记录。
+    $prefixLen = $PayloadDir.TrimEnd('\', '/').Length + 1
+    $zip = [System.IO.Compression.ZipFile]::Open(
+        $ZipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        Get-ChildItem -Path $PayloadDir -Recurse -File | ForEach-Object {
+            $rel = $_.FullName.Substring($prefixLen).Replace('\', '/')
+            if ($rel -like 'settings/*') { return }
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally {
+        $zip.Dispose()
+    }
 
     $zipSize = (Get-Item $ZipPath).Length / 1MB
     Write-Host ("      payload.zip: {0:N1} MB" -f $zipSize)

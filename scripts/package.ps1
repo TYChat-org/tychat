@@ -53,8 +53,26 @@ if ($HubPlugin) {
     $DistDir = if ($OutDir) { $OutDir } else { Join-Path $Root 'dist\TYChat-Hub-Plugin' }
 
     Write-Host '[1/3] 清理插件目录 ...' -ForegroundColor Cyan
-    if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
-    New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+    if (Test-Path $DistDir) {
+        # settings\ 是运行期数据（配置、数据库、文件），不属于打包内容。
+        # 先挪出去再清空，否则会连带删掉聊天记录。
+        $keepSettings = Join-Path $DistDir 'settings'
+        $stash = $null
+        if (Test-Path $keepSettings) {
+            $stash = Join-Path $env:TEMP ('tychat-hub-settings-' + [guid]::NewGuid().ToString('N'))
+            Move-Item -LiteralPath $keepSettings -Destination $stash -Force
+        }
+
+        Remove-Item -Recurse -Force $DistDir
+        New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+
+        if ($stash) {
+            Move-Item -LiteralPath $stash -Destination (Join-Path $DistDir 'settings') -Force
+            Write-Host '      （已保留 settings 运行数据）' -ForegroundColor DarkGray
+        }
+    } else {
+        New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+    }
 
     Write-Host '[2/3] 拷贝插件文件 ...' -ForegroundColor Cyan
 
@@ -63,6 +81,12 @@ if ($HubPlugin) {
         throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
     }
     Copy-Item $backend (Join-Path $DistDir 'TYChat-backend.exe')
+
+    # 并行构建可能覆盖掉签名，打包时强制再签一次（证书已存在时是幂等的）
+    $signer = Join-Path $PSScriptRoot 'sign.ps1'
+    if (Test-Path $signer) {
+        & $signer -Files (Join-Path $DistDir 'TYChat-backend.exe') 2>&1 | Out-Null
+    }
 
     $NodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
     if (-not $NodeExe) { throw '找不到 node.exe' }
@@ -169,6 +193,12 @@ Write-Host '[2/6] 在 ASCII 暂存目录部署 Qt 依赖 ...' -ForegroundColor C
 $Stage = Join-Path $env:TEMP 'tychat-deploy'
 if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+
+# 并行构建可能覆盖掉签名，打包前强制再签一次
+$signer = Join-Path $PSScriptRoot 'sign.ps1'
+if (Test-Path $signer) {
+    & $signer -Files $ExeSrc 2>&1 | Out-Null
+}
 
 Copy-Item $ExeSrc (Join-Path $Stage 'tychat.exe')
 
