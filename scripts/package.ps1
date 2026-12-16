@@ -121,6 +121,11 @@ if ($HubPlugin) {
         version     = '0.1.0'
         type        = 'server'
         entry       = 'TYChat-backend.exe'
+        runtime     = [ordered]@{
+            type  = 'process'
+            entry = 'TYChat-backend.exe'
+            stdio = 'rpc'
+        }
         description = '内置 Hub，让本机成为聊天服务器'
         author      = 'neolxsky'
         ui          = [ordered]@{
