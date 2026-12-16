@@ -30,6 +30,24 @@
 |---|---|---|
 | `TYChat-Setup-0.1.0.exe` | 14.2 MB | 客户端 + `ExPlugin`（含内置 ExPluginManager） |
 | `TYChat-Hub-Setup.exe` | 33 MB | Hub 插件安装程序（可选） |
+| `TYChat-OfficialPlugins-Setup.exe` | 33 MB | 官方插件安装管理器：找到安装目录后一键导入内置官方插件 |
+
+### 官方插件安装管理器
+
+`TYChat-OfficialPlugins-Setup.exe` 内嵌了官方插件的 `.xprplugin` 单文件包，作为统一的导入入口：
+
+1. 启动后**自动搜索** TYChat 安装目录（注册表 → 默认路径 → 正在运行的 tychat.exe），也可点「浏览…」手动选择
+2. 在列表里勾选要导入的官方插件（当前内置：`hub` 服务端、`ExPluginManager` 插件管理）
+3. 点「导入选中插件」→ 校验后解包到 `<安装目录>\ExPlugin\<id>\`
+
+也可以静默使用：
+
+```powershell
+TYChat-OfficialPlugins-Setup.exe /S /DIR="C:\Program Files\TYChat"    # 导入全部官方插件
+TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除可卸载的官方插件（保留内置 ExPluginManager）
+```
+
+装完**重启 TYChat** 生效。
 
 ### 插件机制
 

@@ -19,13 +19,73 @@ param(
     # 生成独立的 Uninstall.exe：不内嵌 payload，使用红色卸载图标
     [switch]$Uninstaller,
     # 生成 Hub 插件安装程序
-    [switch]$Hub
+    [switch]$Hub,
+    # 生成官方插件安装管理器（内嵌 hub / ExPluginManager 的 .xprplugin）
+    [switch]$OfficialPlugins
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 
 $Root = Split-Path -Parent $PSScriptRoot
+
+# ---------------------------------------------------------------------------
+# 官方插件安装管理器：内嵌官方插件的 .xprplugin，独立编译
+# ---------------------------------------------------------------------------
+if ($OfficialPlugins) {
+    $mgrOut = if ($OutFile) { $OutFile } else { Join-Path $Root 'dist\TYChat-OfficialPlugins-Setup.exe' }
+    $work   = Join-Path $Root 'build\installer-official-plugins'
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+    $node = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $node) { throw '找不到 node（打包官方插件需要）' }
+    $packer = Join-Path $Root 'sdk\node\xprpack.cjs'
+    $hubSrc = Join-Path $Root 'dist\TYChat-Hub-Plugin'
+    $mgrSrc = Join-Path $Root 'dist\TYChat\ExPlugin\ExPluginManager'
+
+    if (-not (Test-Path $hubSrc)) { throw "找不到 $hubSrc（请先跑 package.ps1 -HubPlugin）" }
+    if (-not (Test-Path $mgrSrc)) { throw "找不到 $mgrSrc（请先跑 package.ps1）" }
+
+    Write-Host '[1/3] 打包官方插件 ...' -ForegroundColor Cyan
+    $hubPkg = Join-Path $work 'hub.xprplugin'
+    $mgrPkg = Join-Path $work 'ExPluginManager.xprplugin'
+
+    & $node $packer $hubSrc -o $hubPkg | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw '打包 hub 插件失败' }
+    & $node $packer $mgrSrc -o $mgrPkg | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw '打包 ExPluginManager 插件失败' }
+
+    Write-Host '[2/3] 编译安装管理器 ...' -ForegroundColor Cyan
+    $env:TEMP = Join-Path $Root 'build\tmp\csc-temp'
+    $env:TMP  = $env:TEMP
+    New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+
+    $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $netDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
+    $refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
+        ForEach-Object { '/r:' + (Join-Path $netDir $_) }
+
+    $cscArgs = @(
+        '/nologo'
+        '/target:winexe'
+        '/optimize+'
+        ('/out:' + $mgrOut)
+        ('/resource:' + $hubPkg + ',TYCHAT_PLUGIN_HUB')
+        ('/resource:' + $mgrPkg + ',TYCHAT_PLUGIN_EXPLUGINMANAGER')
+        ('/win32icon:' + (Join-Path $Root 'installer\csharp\setup.ico'))
+        ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
+    ) + $refs + @((Join-Path $Root 'installer\csharp\OfficialPluginsSetup.cs'))
+
+    & $csc @cscArgs
+    if ($LASTEXITCODE -ne 0) { throw "C# 编译失败（退出码 $LASTEXITCODE）" }
+
+    Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
+    $size = (Get-Item $mgrOut).Length / 1MB
+    Write-Host ''
+    Write-Host ("安装管理器: {0}  ({1:N1} MB)" -f $mgrOut, $size) -ForegroundColor Green
+    Write-Host '双击运行；静默安装用 /S，指定目录 /DIR=...，卸载 /uninstall'
+    return
+}
 
 if ($Hub) {
     $PayloadDir  = if ($DistDir) { $DistDir } else { Join-Path $Root 'dist\TYChat-Hub-Plugin' }

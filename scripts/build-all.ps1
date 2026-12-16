@@ -97,8 +97,13 @@ if (-not $NoInstaller) {
     if ($LASTEXITCODE -ne 0) { throw 'Hub 插件安装器编译失败' }
     & (Join-Path $Scripts 'sign.ps1') -Files (Join-Path $Root 'dist\TYChat-Hub-Setup.exe')
 
+    Step '5.7/6 打包官方插件安装管理器'
+    & (Join-Path $Scripts 'build-installer.ps1') -OfficialPlugins
+    if ($LASTEXITCODE -ne 0) { throw '官方插件安装管理器编译失败' }
+    & (Join-Path $Scripts 'sign.ps1') -Files (Join-Path $Root 'dist\TYChat-OfficialPlugins-Setup.exe')
+
     Write-Host ''
-    foreach ($name in @('TYChat-Setup-0.1.0.exe', 'TYChat-Hub-Setup.exe')) {
+    foreach ($name in @('TYChat-Setup-0.1.0.exe', 'TYChat-Hub-Setup.exe', 'TYChat-OfficialPlugins-Setup.exe')) {
         $f = Join-Path $Root ('dist\' + $name)
         if (Test-Path $f) {
             Write-Host ("安装包: {0}  ({1:N1} MB)" -f $f, ((Get-Item $f).Length / 1MB)) -ForegroundColor Green
@@ -127,4 +132,5 @@ Write-Host '  dist/TYChat-Hub-Plugin/            Hub 插件目录'
 if (-not $NoInstaller) {
     Write-Host '  dist/TYChat-Setup-0.1.0.exe        客户端安装包'
     Write-Host '  dist/TYChat-Hub-Setup.exe          Hub 插件安装程序'
+    Write-Host '  dist/TYChat-OfficialPlugins-Setup.exe 官方插件安装管理器'
 }
