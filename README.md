@@ -49,6 +49,27 @@ TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除�
 
 装完**重启 TYChat** 生效。
 
+### 导入第三方插件
+
+管理器带一个自己的**插件库**（管理器 exe 同目录的 `PluginLibrary\`），第三方插件先导入到这里，再装到目标：
+
+1. 点「导入 .xprplugin…」选一个第三方插件包 → 校验后解包到 `PluginLibrary\<id>\`（插件自己的目录）
+2. 在列表里选中它：
+   - **客户端插件**（清单 `plugin.json`）→ 点「安装到客户端」→ 复制到 `<安装目录>\ExPlugin\<id>\`
+   - **服务端插件**（清单 `server-plugin.json`）→ 点「安装到服务端」→ 复制到 `<安装目录>\ExPlugin\hub\ServerExPlugin\<id>\`（需要先装好 Hub 官方插件）
+3. 「从库移除」只删插件库里的那份，不影响已经安装到 TYChat 的
+
+类型不匹配会被拦下（客户端插件不能装到服务端，反之亦然）。服务端插件的 `.xprplugin` 也用 `sdk\node\xprpack.cjs` 打包（目录里有 `server-plugin.json` 就会自动标记为服务端包）。
+
+静默用法：
+
+```powershell
+TYChat-OfficialPlugins-Setup.exe /S /import="D:\pkgs\MyPlugin.xprplugin"                 # 只导入到插件库
+TYChat-OfficialPlugins-Setup.exe /S /install=MyPlugin /target=client /DIR="C:\Program Files\TYChat"
+TYChat-OfficialPlugins-Setup.exe /S /install=FileTransferServerTool /target=server /DIR="C:\Program Files\TYChat"
+TYChat-OfficialPlugins-Setup.exe /S /import="D:\pkgs\MyPlugin.xprplugin" /install=MyPlugin /target=client /DIR="..."
+```
+
 ### 插件机制
 
 主程序启动时扫描 `<安装目录>\ExPlugin` 下的每个子目录，读取 `plugin.json` 并登记：
