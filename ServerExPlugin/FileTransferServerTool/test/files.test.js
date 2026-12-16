@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { FileService } from '../../ServerExPlugin/FileTransferServerTool/file-service.mjs';
-import { Store } from '../store.js';
+import { FileService } from '../file-service.mjs';
+import { Store } from '../../../server/store.js';
 
 const silent = { info() {}, warn() {}, error() {} };
 

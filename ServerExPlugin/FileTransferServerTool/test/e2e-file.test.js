@@ -9,10 +9,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { Hub } from '../hub.js';
-import { Store, DEFAULT_CHANNEL } from '../store.js';
-import { FileService } from '../../ServerExPlugin/FileTransferServerTool/file-service.mjs';
-import { TestClient } from './helpers/test-client.js';
+import { Hub } from '../../../server/hub.js';
+import { Store, DEFAULT_CHANNEL } from '../../../server/store.js';
+import { FileService } from '../file-service.mjs';
+import { TestClient } from '../../../server/test/helpers/test-client.js';
 
 const silent = { info() {}, warn() {}, error() {} };
 const INVITE = 'E2EFILE';

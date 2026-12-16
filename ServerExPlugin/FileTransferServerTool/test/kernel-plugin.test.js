@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { Hub } from '../hub.js';
-import { Store } from '../store.js';
-import { ServerKernel } from '../kernel/kernel.js';
-import { TestClient } from './helpers/test-client.js';
+import { Hub } from '../../../server/hub.js';
+import { Store } from '../../../server/store.js';
+import { ServerKernel } from '../../../server/kernel/kernel.js';
+import { TestClient } from '../../../server/test/helpers/test-client.js';
 
 const silent = { debug() {}, info() {}, warn() {}, error() {} };
 const INVITE = 'TEST123';
@@ -17,7 +17,7 @@ function makeDataDir() {
   return mkdtempSync(join(base, 'xprs-s5-'));
 }
 
-/** 仓库根下有 ServerExPlugin/FileTransferServerTool，正好作为 hubDir 的插件目录 */
+/** 仓库根下有 ServerExPlugin/FileTransferServerTool，正好作为 hubDir 的插件目录（拆仓后此集成测试归伞仓） */
 async function setupFilesPlugin(trustPolicy = 'off') {
   const dataDir = makeDataDir();
   const store = new Store(':memory:');

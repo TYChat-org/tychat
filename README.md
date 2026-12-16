@@ -549,4 +549,6 @@ build\client\bin\tychat-filetest.exe --host 10.0.0.5 --port 8418 --invite ABC123
 
 ## License
 
-内部使用。第三方组件：Qt 6.8（LGPLv3，动态链接）、Node.js（MIT）。
+本项目以 **GNU General Public License v3.0 or later（GPL-3.0-or-later）** 发布，详见 [LICENSE](LICENSE)。
+
+第三方组件：Qt 6.8（LGPLv3，动态链接）、Node.js（MIT）。

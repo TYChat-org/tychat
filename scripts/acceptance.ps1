@@ -31,10 +31,10 @@ try {
     # =======================================================================
     Write-Host ''
     Write-Host '=== 1/5 服务端测试 ===' -ForegroundColor Cyan
-    node --no-warnings --test --test-isolation=none "server/test/*.test.js" 2>&1 |
+    node --no-warnings --test --test-isolation=none "server/test/*.test.js" "ServerExPlugin/FileTransferServerTool/test/*.test.js" 2>&1 |
         Select-String -Pattern '^ℹ (tests|pass|fail)' | ForEach-Object { Write-Host ('   ' + $_.Line) }
     $serverOk = ($LASTEXITCODE -eq 0)
-    Report '服务端测试' $serverOk $(if ($serverOk) { '99 项' } else { '存在失败用例' })
+    Report '服务端测试' $serverOk $(if ($serverOk) { '全过' } else { '存在失败用例' })
 
     # =======================================================================
     Write-Host ''
