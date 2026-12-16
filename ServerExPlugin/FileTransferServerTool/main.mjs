@@ -1,5 +1,6 @@
 /**
- * files 插件：把 HTTP 文件服务（含 Range 断点续传）迁到 ServerExPlugin。
+ * FileTransferServerTool 插件：Hub 文件传输服务端工具（HTTP + Range 断点续传）。
+ * 能力接口契约见 docs/file-transfer-contract.md。
  *
  * 生命周期（与 Hub 的约定）：
  *   - activate(host)：只登记能力实现，不启动 HTTP —— 此时 Hub 还没监听，
@@ -72,7 +73,7 @@ export function activate(host) {
     },
   });
 
-  host.log.info(`files 已就绪，存储目录 ${dir}`);
+  host.log.info(`FileTransferServerTool 已就绪，存储目录 ${dir}`);
 }
 
 export async function deactivate() {

@@ -163,16 +163,16 @@ TYChat-Hub-Setup.exe /uninstall /S
 
 Hub 内置 XPR-Server 插件引擎，插件放在 Hub 安装目录的 `ServerExPlugin/`。
 出于管理员信任模型，**新插件默认是「未信任」状态，不会自动启用**——内置的
-`files` 文件服务插件也一样：
+`FileTransferServerTool` 文件传输服务端工具插件也一样：
 
-1. 启动后若看到 `需要信任 : files` 或 `文件服务 : 未启用`，在 Hub 控制台执行：
+1. 启动后若看到 `需要信任 : FileTransferServerTool` 或 `文件服务 : 未启用`，在 Hub 控制台执行：
 
    ```
-   trust files
+   trust FileTransferServerTool
    ```
 
 2. 重启服务端（停止 → 启动），文件服务恢复，`auth.ok` 的 `file_port` / `file_token` 正常下发。
-3. `plugins` 可列出插件状态与信任状态，`untrust files` 撤销信任。
+3. `plugins` 可列出插件状态与信任状态，`untrust FileTransferServerTool` 撤销信任。
 
 插件目录里的代码（不只是 `server-plugin.json`）都参与信任指纹；任何文件改动都需要重新 `trust`。
 
@@ -388,7 +388,7 @@ TYChat/
 │   ├── admin.js                管理控制台命令
 │   ├── discovery.js            UDP 广播发现
 │   └── test/                   测试（200 项）
-├── ServerExPlugin/files/       files 插件：HTTP 文件上传/下载（含 Range 断点续传）
+├── ServerExPlugin/FileTransferServerTool/  服务端文件传输插件：HTTP 上传/下载（含 Range 断点续传）
 ├── ServerExPlugin/_sdk/        进程外插件 SDK
 ├── examples/ServerExPlugin/     服务端插件示例（pingpong 进程外机器人）
 ├── client/                     Qt 客户端
