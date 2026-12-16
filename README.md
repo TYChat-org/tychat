@@ -61,6 +61,8 @@ TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除�
 
 类型不匹配会被拦下（客户端插件不能装到服务端，反之亦然）。服务端插件的 `.xprplugin` 也用 `sdk\node\xprpack.cjs` 打包（目录里有 `server-plugin.json` 就会自动标记为服务端包）。
 
+`.xprplugin` 的 payload 默认经过 AES-256-CBC 加密（头部 `flags` bit1），普通压缩软件无法打开；导入到 `PluginLibrary\<id>\` 时解包为明文目录（即「插件库存已解密状态」）。加密属于混淆级保护，规则见 [docs/xprplugin-format.md](docs/xprplugin-format.md)。
+
 静默用法：
 
 ```powershell
