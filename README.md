@@ -358,8 +358,10 @@ TYChat/
 │   ├── kernel/                 XPR-Server 插件内核（清单/生命周期/事件/管道/信任）
 │   ├── admin.js                管理控制台命令
 │   ├── discovery.js            UDP 广播发现
-│   └── test/                   测试（193 项）
+│   └── test/                   测试（200 项）
 ├── ServerExPlugin/files/       files 插件：HTTP 文件上传/下载（含 Range 断点续传）
+├── ServerExPlugin/_sdk/        进程外插件 SDK
+├── examples/ServerExPlugin/     服务端插件示例（pingpong 进程外机器人）
 ├── client/                     Qt 客户端
 │   ├── src/core/               协议、网络、发现、会话模型、文件传输、插件扫描
 │   ├── src/ui/                 登录面板、主窗口、气泡委托、插件管理面板
