@@ -63,13 +63,24 @@ TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除�
 
 `.xprplugin` 的 payload 默认经过 AES-256-CBC 加密（头部 `flags` bit1），普通压缩软件无法打开；导入到 `PluginLibrary\<id>\` 时解包为明文目录（即「插件库存已解密状态」）。加密属于混淆级保护，规则见 [docs/xprplugin-format.md](docs/xprplugin-format.md)。
 
+### .zipx 插件集合（一键导入）
+
+多个 `.xprplugin` 可以打成一个 **`.zipx`**（标准 zip 文件，扩展名 `.zipx`）一次分发：
+
+- **创建**：点「导出 .zipx 集合…」→ 把插件库里保留的原始 `.xprplugin` 全部打进 zip
+- **导入**：点「导入 .zipx 集合…」→ 选 `.zipx`，里面所有 `*.xprplugin` 逐个校验后导入到插件库（`PluginLibrary\<id>\` 明文目录 + 原包），失败项单独列出、不中断其他包
+- 集合里的每个 `.xprplugin` 仍是加密的；`.zipx` 外层是普通 zip
+
 静默用法：
 
 ```powershell
 TYChat-OfficialPlugins-Setup.exe /S /import="D:\pkgs\MyPlugin.xprplugin"                 # 只导入到插件库
+TYChat-OfficialPlugins-Setup.exe /S /zipx="D:\pkgs\MyCollection.zipx"                   # 导入 .zipx 集合
+TYChat-OfficialPlugins-Setup.exe /S /export="D:\pkgs\MyPlugins.zipx"                    # 把插件库导出为 .zipx 集合
 TYChat-OfficialPlugins-Setup.exe /S /install=MyPlugin /target=client /DIR="C:\Program Files\TYChat"
 TYChat-OfficialPlugins-Setup.exe /S /install=FileTransferServerTool /target=server /DIR="C:\Program Files\TYChat"
 TYChat-OfficialPlugins-Setup.exe /S /import="D:\pkgs\MyPlugin.xprplugin" /install=MyPlugin /target=client /DIR="..."
+TYChat-OfficialPlugins-Setup.exe /S /zipx="D:\pkgs\MyCollection.zipx" /install=MyPlugin /target=client /DIR="..."
 ```
 
 ### 插件机制
