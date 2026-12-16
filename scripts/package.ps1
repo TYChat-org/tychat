@@ -100,6 +100,16 @@ if ($HubPlugin) {
     Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
         Copy-Item $_.FullName (Join-Path $ServerDst $_.Name)
     }
+    # XPR-Server 内核子目录（Kernel 代码，不是测试）
+    $KernelSrc = Join-Path $ServerSrc 'kernel'
+    if (Test-Path $KernelSrc) {
+        Copy-Item $KernelSrc (Join-Path $ServerDst 'kernel') -Recurse -Force
+    }
+    # 服务端插件目录（files 等），放在 Hub 安装目录下
+    $PluginSrc = Join-Path $Root 'ServerExPlugin'
+    if (Test-Path $PluginSrc) {
+        Copy-Item $PluginSrc (Join-Path $DistDir 'ServerExPlugin') -Recurse -Force
+    }
     Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
 
     # 插件清单（含 UI 注入声明）
