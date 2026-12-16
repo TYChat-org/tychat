@@ -105,7 +105,7 @@ node sdk\node\xprpack.cjs path\to\plugin -o dist\MyPlugin.xprplugin
 ```js
 const { connect } = require('./xpr.cjs');
 const host = connect();                       // 自动握手
-host.on('chat.message.inbound', (p) => {      // 需在清单 subscriptions 声明
+host.on('ChatMessageInbound', (p) => {      // 需在清单 subscriptions 声明
   if (p.message.text === '!hello') host.chat.send(p.message.conversationId, '你好');
 });
 ```
@@ -117,7 +117,7 @@ host.on('chat.message.inbound', (p) => {      // 需在清单 subscriptions 声�
 | [docs/plugin.md](docs/plugin.md) | 目录结构与 `plugin.json` 字段 |
 | [docs/plugin-kernel-v1.md](docs/plugin-kernel-v1.md) | 内核设计与里程碑（M0–M6） |
 
-插件负责的事：订阅事件、调 RPC、贡献菜单与面板、在 outbound 管道里改写或拦截消息。
+插件负责的事：订阅事件、调 RPC、贡献菜单与面板、在 Outbound 管道里改写或拦截消息。
 **首次启用或清单变更时必须由用户确认权限**，确认后记住清单指纹。
 
 ### Hub 插件安装
@@ -409,7 +409,7 @@ TYChat/
 │   └── test/                   测试（200 项）
 ├── ServerExPlugin/FileTransferServerTool/  服务端文件传输插件：HTTP 上传/下载（含 Range 断点续传）
 ├── ServerExPlugin/_sdk/        进程外插件 SDK
-├── examples/ServerExPlugin/     服务端插件示例（pingpong 进程外机器人）
+├── examples/ServerExPlugin/     服务端插件示例（PingPong 进程外机器人）
 ├── client/                     Qt 客户端
 │   ├── src/core/               协议、网络、发现、会话模型、文件传输、插件扫描
 │   ├── src/ui/                 登录面板、主窗口、气泡委托、插件管理面板
