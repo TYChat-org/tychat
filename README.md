@@ -151,6 +151,23 @@ TYChat-Hub-Setup.exe /uninstall /S
 数据库、配置、状态、文件实体都在这个 `settings\` 目录里——不依赖 `%APPDATA%`，
 整个插件目录拷走就能迁移。
 
+#### 服务端插件（首次启用需信任）
+
+Hub 内置 XPR-Server 插件引擎，插件放在 Hub 安装目录的 `ServerExPlugin/`。
+出于管理员信任模型，**新插件默认是「未信任」状态，不会自动启用**——内置的
+`files` 文件服务插件也一样：
+
+1. 启动后若看到 `需要信任 : files` 或 `文件服务 : 未启用`，在 Hub 控制台执行：
+
+   ```
+   trust files
+   ```
+
+2. 重启服务端（停止 → 启动），文件服务恢复，`auth.ok` 的 `file_port` / `file_token` 正常下发。
+3. `plugins` 可列出插件状态与信任状态，`untrust files` 撤销信任。
+
+插件目录里的代码（不只是 `server-plugin.json`）都参与信任指纹；任何文件改动都需要重新 `trust`。
+
 「服务端」菜单里还有：
 
 | 菜单项 | 作用 |
