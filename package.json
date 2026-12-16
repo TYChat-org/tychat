@@ -11,6 +11,6 @@
   "scripts": {
     "start": "node server/hub.js",
     "test": "node --test --test-isolation=none \"server/test/*.test.js\" \"ServerExPlugin/FileTransferServerTool/test/*.test.js\"",
-    "check": "node scripts/check-contract.mjs && node scripts/check-fixtures.mjs"
+    "check": "node third_party/tychat-protocol/scripts/check-contract.mjs && node scripts/check-fixtures.mjs"
   }
 }

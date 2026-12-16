@@ -61,7 +61,7 @@ TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除�
 
 类型不匹配会被拦下（客户端插件不能装到服务端，反之亦然）。服务端插件的 `.xprplugin` 也用 `sdk\node\xprpack.cjs` 打包（目录里有 `server-plugin.json` 就会自动标记为服务端包）。
 
-`.xprplugin` 的 payload 默认经过 AES-256-CBC 加密（头部 `flags` bit1），普通压缩软件无法打开；导入到 `PluginLibrary\<id>\` 时解包为明文目录（即「插件库存已解密状态」）。加密属于混淆级保护，规则见 [docs/xprplugin-format.md](docs/xprplugin-format.md)。
+`.xprplugin` 的 payload 默认经过 AES-256-CBC 加密（头部 `flags` bit1），普通压缩软件无法打开；导入到 `PluginLibrary\<id>\` 时解包为明文目录（即「插件库存已解密状态」）。加密属于混淆级保护，规则见 [tychat-protocol/docs/xprplugin-format.md](third_party/tychat-protocol/docs/xprplugin-format.md)。
 
 ### .zipx 插件集合（一键导入）
 
@@ -127,7 +127,7 @@ TYChat-OfficialPlugins-Setup.exe /S /zipx="D:\pkgs\MyCollection.zipx" /install=M
 node sdk\node\xprpack.cjs path\to\plugin -o dist\MyPlugin.xprplugin
 ```
 
-格式规范（384 字节头部 + zlib 归档）见 [docs/xprplugin-format.md](docs/xprplugin-format.md)。
+格式规范（384 字节头部 + zlib 归档）见 [tychat-protocol/docs/xprplugin-format.md](third_party/tychat-protocol/docs/xprplugin-format.md)。
 
 完整规范见 [docs/plugin.md](docs/plugin.md)。
 
@@ -147,7 +147,7 @@ host.on('ChatMessageInbound', (p) => {      // 需在清单 subscriptions 声明
 | 文档 | 内容 |
 |---|---|
 | [docs/plugin-guide.md](docs/plugin-guide.md) | **从零写一个插件**（5 分钟上手、坑位、调试） |
-| [docs/plugin-api.md](docs/plugin-api.md) | 运行期契约：RPC 方法 / 事件 / 权限 / 槽位（已冻结 apiVersion=1） |
+| [tychat-protocol/docs/plugin-api.md](third_party/tychat-protocol/docs/plugin-api.md) | 运行期契约：RPC 方法 / 事件 / 权限 / 槽位（已冻结 apiVersion=1） |
 | [docs/plugin.md](docs/plugin.md) | 目录结构与 `plugin.json` 字段 |
 | [docs/plugin-kernel-v1.md](docs/plugin-kernel-v1.md) | 内核设计与里程碑（M0–M6） |
 
@@ -425,13 +425,13 @@ pwsh -File scripts\build-installer.ps1                    # 客户端安装包
 - **去重**：只认客户端生成的 UUIDv7 `id`
 - **持久化**：服务端先写库再回 `chat.ack`
 
-完整协议见 [shared/protocol.md](shared/protocol.md)。
+完整协议见 [tychat-protocol/shared/protocol.md](third_party/tychat-protocol/shared/protocol.md)。
 
 ### 目录结构
 
 ```
 TYChat/
-├── shared/protocol.md          协议规范（前后端唯一契约）
+├── third_party/tychat-protocol/  协议与插件契约（git submodule：shared/protocol.md、shared/plugin-api.h、docs/）
 ├── server/                     Node 服务端（纯 JS，零 npm 依赖）
 │   ├── hub.js                  连接管理、鉴权、聊天、心跳
 │   ├── frame.js                帧编解码
