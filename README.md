@@ -82,9 +82,10 @@ TYChat-OfficialPlugins-Setup.exe /S /uninstall /DIR="..."             # 删除�
 | 启用 / 禁用 | 禁用即把目录改名为 `_disabled_<id>`，重启后不再加载 |
 | 备份 | 复制到 `ExPlugin/.backups/<id>-<时间戳>/` |
 | 还原 | 从备份列表选一个还原覆盖 |
-| 删除 | 删除插件目录（内置插件受保护） |
-| 安装 | 选 `.xprplugin` 单文件包（「安装插件…」），校验头部 CRC / payload SHA-256 / 清单哈希后解包到 `ExPlugin\<id>`；或用「从目录…」装解压好的插件目录 |
 | 打开目录 | 资源管理器直达插件根目录 |
+
+> 插件管理页**不再提供安装与删除**：官方插件用 `TYChat-OfficialPlugins-Setup.exe` 导入；
+> 第三方插件把 `.xprplugin` 解包或把插件目录放进 `ExPlugin\` 即可（也可用资源管理器直接删目录）。
 
 打包一个 `.xprplugin`：
 
