@@ -65,8 +65,16 @@
 | 备份 | 复制到 `ExPlugin/.backups/<id>-<时间戳>/` |
 | 还原 | 从备份列表选一个还原覆盖 |
 | 删除 | 删除插件目录（内置插件受保护） |
-| 安装 | 选择含 `plugin.json` 的目录，复制进 `ExPlugin` |
+| 安装 | 选 `.xprplugin` 单文件包（「安装插件…」），校验头部 CRC / payload SHA-256 / 清单哈希后解包到 `ExPlugin\<id>`；或用「从目录…」装解压好的插件目录 |
 | 打开目录 | 资源管理器直达插件根目录 |
+
+打包一个 `.xprplugin`：
+
+```powershell
+node sdk\node\xprpack.cjs path\to\plugin -o dist\MyPlugin.xprplugin
+```
+
+格式规范（384 字节头部 + zlib 归档）见 [docs/xprplugin-format.md](docs/xprplugin-format.md)。
 
 完整规范见 [docs/plugin.md](docs/plugin.md)。
 
