@@ -84,7 +84,7 @@ if ($OfficialPlugins) {
     $size = (Get-Item $mgrOut).Length / 1MB
     Write-Host ''
     Write-Host ("安装管理器: {0}  ({1:N1} MB)" -f $mgrOut, $size) -ForegroundColor Green
-    Write-Host '双击运行；静默安装用 /S，指定目录 /DIR=...，卸载 /uninstall'
+    Write-Host '双击运行打开图形界面；命令行参数用 /help 查看完整说明'
     return
 }
 
