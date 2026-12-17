@@ -35,11 +35,13 @@ tychat/
 ## 克隆
 
 ```powershell
-git clone --recursive https://github.com/TYChat-org/tychat.git
+git clone https://github.com/TYChat-org/tychat.git
 cd tychat
-# 如果克隆时没带 --recursive：
 git submodule update --init --recursive
 ```
+
+也可以一步 `git clone --recursive ...`；若在含中文的路径下 Git Bash 的递归克隆报
+`.git: not a git repository`，请改用上面的分步方式（分步方式已在本机中文路径验证）。
 
 注意：`client/` 自己还嵌套一个 `third_party/tychat-protocol` submodule，递归初始化后客户端才能找到契约头。
 
