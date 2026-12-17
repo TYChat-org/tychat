@@ -76,7 +76,7 @@ if ($HubPlugin) {
 
     Write-Host '[2/3] 拷贝插件文件 ...' -ForegroundColor Cyan
 
-    $backend = Join-Path $Root 'build\client\bin\TYChat-backend.exe'
+    $backend = Join-Path $Root 'client\build\client\bin\TYChat-backend.exe'
     if (-not (Test-Path $backend)) {
         throw "找不到 $backend，请先跑 build-client.ps1 -Backend"
     }
@@ -94,7 +94,7 @@ if ($HubPlugin) {
     New-Item -ItemType Directory -Force -Path $NodeDir | Out-Null
     Copy-Item $NodeExe (Join-Path $NodeDir 'node.exe')
 
-    $ServerSrc = Join-Path $Root 'server'
+    $ServerSrc = Join-Path $Root 'hub'
     $ServerDst = Join-Path $DistDir 'server'
     New-Item -ItemType Directory -Force -Path $ServerDst | Out-Null
     Get-ChildItem -Path $ServerSrc -Filter '*.js' -File | ForEach-Object {
@@ -105,12 +105,18 @@ if ($HubPlugin) {
     if (Test-Path $KernelSrc) {
         Copy-Item $KernelSrc (Join-Path $ServerDst 'kernel') -Recurse -Force
     }
-    # 服务端插件目录（files 等），放在 Hub 安装目录下
-    $PluginSrc = Join-Path $Root 'ServerExPlugin'
-    if (Test-Path $PluginSrc) {
-        Copy-Item $PluginSrc (Join-Path $DistDir 'ServerExPlugin') -Recurse -Force
+    # 服务端插件目录：SDK（hub 仓）+ 官方文件传输插件（plugins 仓）→ ServerExPlugin/
+    $PluginDst = Join-Path $DistDir 'ServerExPlugin'
+    New-Item -ItemType Directory -Force -Path $PluginDst | Out-Null
+    $PluginSdkSrc = Join-Path $Root 'hub\ServerExPlugin\_sdk'
+    if (Test-Path $PluginSdkSrc) {
+        Copy-Item $PluginSdkSrc (Join-Path $PluginDst '_sdk') -Recurse -Force
     }
-    Copy-Item (Join-Path $Root 'package.json') (Join-Path $DistDir 'package.json')
+    $PluginToolSrc = Join-Path $Root 'plugins\file-transfer\server'
+    if (Test-Path $PluginToolSrc) {
+        Copy-Item $PluginToolSrc (Join-Path $PluginDst 'FileTransferServerTool') -Recurse -Force
+    }
+    Copy-Item (Join-Path $Root 'hub\package.json') (Join-Path $DistDir 'package.json')
 
     # 插件清单（含 UI 注入声明）
     # menuTitle：本插件的菜单项不进「服务」菜单，而是单独组成顶级菜单「服务端」
@@ -188,12 +194,12 @@ if ($HubPlugin) {
 # ---------------------------------------------------------------------------
 # 模式二：客户端
 # ---------------------------------------------------------------------------
-$ExeSrc  = Join-Path $Root 'build\client\bin\tychat.exe'
+$ExeSrc  = Join-Path $Root 'client\build\client\bin\tychat.exe'
 $DistDir = if ($OutDir) { $OutDir } else { Join-Path $Root 'dist\TYChat' }
 
 if (-not $SkipBuild) {
     Write-Host '[1/6] 编译客户端 ...' -ForegroundColor Cyan
-    & (Join-Path $PSScriptRoot 'build-client.ps1')
+    & (Join-Path $Root 'client\scripts\build-client.ps1')
     if (-not (Test-Path $ExeSrc)) { throw "编译后仍找不到 $ExeSrc" }
 } else {
     Write-Host '[1/6] 跳过编译' -ForegroundColor DarkGray
@@ -301,7 +307,7 @@ TYChat 插件目录
 Set-Content -Path (Join-Path $pluginDir 'README.txt') -Value $readme -Encoding utf8
 
 # 独立卸载器
-$uninstaller = Join-Path $Root 'build\client\bin\Uninstall.exe'
+$uninstaller = Join-Path $Root 'client\build\client\bin\Uninstall.exe'
 if (Test-Path $uninstaller) {
     Copy-Item $uninstaller (Join-Path $DistDir 'Uninstall.exe') -Force
     Write-Host '      已加入 Uninstall.exe'
@@ -314,7 +320,7 @@ Write-Host '[5/6] 校验插件框架 ...' -ForegroundColor Cyan
 Write-Host '      ExPlugin 已就绪（当前为空，等待安装插件）'
 
 # JS 插件 SDK：随包分发，插件作者复制 sdk/node/xpr.cjs 到自己的插件目录即可用
-$sdkSrc = Join-Path $Root 'sdk\node'
+$sdkSrc = Join-Path $Root 'sdk'
 if (Test-Path $sdkSrc) {
     $sdkDst = Join-Path $DistDir 'sdk\node'
     New-Item -ItemType Directory -Force -Path $sdkDst | Out-Null

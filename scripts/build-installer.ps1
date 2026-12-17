@@ -39,7 +39,7 @@ if ($OfficialPlugins) {
 
     $node = (Get-Command node -ErrorAction SilentlyContinue).Source
     if (-not $node) { throw '找不到 node（打包官方插件需要）' }
-    $packer = Join-Path $Root 'sdk\node\xprpack.cjs'
+    $packer = Join-Path $Root 'sdk\xprpack.cjs'
     $hubSrc = Join-Path $Root 'dist\TYChat-Hub-Plugin'
     $mgrSrc = Join-Path $Root 'dist\TYChat\ExPlugin\ExPluginManager'
 

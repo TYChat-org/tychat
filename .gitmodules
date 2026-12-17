@@ -1,3 +1,18 @@
-[submodule "third_party/tychat-protocol"]
-	path = third_party/tychat-protocol
+[submodule "protocol"]
+	path = protocol
 	url = https://github.com/TYChat-org/tychat-protocol.git
+[submodule "client"]
+	path = client
+	url = https://github.com/TYChat-org/tychat-client.git
+[submodule "hub"]
+	path = hub
+	url = https://github.com/TYChat-org/tychat-hub.git
+[submodule "sdk"]
+	path = sdk
+	url = https://github.com/TYChat-org/tychat-plugin-sdk.git
+[submodule "plugins"]
+	path = plugins
+	url = https://github.com/TYChat-org/tychat-plugins.git
+[submodule "installer"]
+	path = installer
+	url = https://github.com/TYChat-org/tychat-installer.git

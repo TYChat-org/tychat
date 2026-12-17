@@ -30,14 +30,14 @@ function Step([string]$text) {
 
 # ---------------------------------------------------------------------------
 Step '1/6 编译客户端'
-& (Join-Path $Scripts 'build-client.ps1')
-$exe = Join-Path $Root 'build\client\bin\tychat.exe'
+& (Join-Path $Root 'client\scripts\build-client.ps1')
+$exe = Join-Path $Root 'client\build\client\bin\tychat.exe'
 if (-not (Test-Path $exe)) { throw '客户端编译失败' }
 
 # ---------------------------------------------------------------------------
 if (-not $SkipTests) {
     Step '2/6 编译并运行测试'
-    & (Join-Path $Scripts 'build-client.ps1') -Test
+    & (Join-Path $Root 'client\scripts\build-client.ps1') -Test
 
     $oldPath = $env:PATH
     $oldPlugins = $env:QT_PLUGIN_PATH
@@ -49,7 +49,7 @@ if (-not $SkipTests) {
         $env:QT_QPA_PLATFORM = 'offscreen'
         $env:QT_QPA_FONTDIR = 'C:/Windows/Fonts'
 
-        & (Join-Path $Root 'build\client\bin\tychat-tests.exe')
+        & (Join-Path $Root 'client\build\client\bin\tychat-tests.exe')
         if ($LASTEXITCODE -ne 0) { throw "测试失败（退出码 $LASTEXITCODE）" }
     } finally {
         $env:PATH = $oldPath
@@ -63,17 +63,17 @@ if (-not $SkipTests) {
 
 # ---------------------------------------------------------------------------
 Step '3/6 编译工具'
-& (Join-Path $Scripts 'build-client.ps1') -Tool
-& (Join-Path $Scripts 'build-client.ps1') -Tool -ToolName filetest
-& (Join-Path $Scripts 'build-client.ps1') -Backend
+& (Join-Path $Root 'client\scripts\build-client.ps1') -Tool
+& (Join-Path $Root 'client\scripts\build-client.ps1') -Tool -ToolName filetest
+& (Join-Path $Root 'client\scripts\build-client.ps1') -Backend
 
 # ---------------------------------------------------------------------------
 Step '3.4/6 编译独立卸载器'
 & (Join-Path $Scripts 'build-installer.ps1') -Uninstaller `
-    -OutFile (Join-Path $Root 'build\client\bin\Uninstall.exe')
+    -OutFile (Join-Path $Root 'client\build\client\bin\Uninstall.exe')
 
 Step '3.5/6 签名可执行文件'
-& (Join-Path $Scripts 'sign.ps1') -Dirs (Join-Path $Root 'build\client\bin')
+& (Join-Path $Scripts 'sign.ps1') -Dirs (Join-Path $Root 'client\build\client\bin')
 
 Step '4/6 打包客户端与 Hub 插件'
 & (Join-Path $Scripts 'package.ps1') -SkipBuild -QtDir $QtDir
@@ -122,11 +122,11 @@ Write-Host ('═' * 60) -ForegroundColor Green
 Write-Host ("  耗时: {0:mm\:ss}" -f $elapsed)
 Write-Host ''
 Write-Host '产物:'
-Write-Host '  build/client/bin/tychat.exe        客户端'
-Write-Host '  build/client/bin/tychat-tests.exe  测试'
-Write-Host '  build/client/bin/tychat-probe.exe  探测工具'
-Write-Host '  build/client/bin/tychat-filetest.exe 文件传输验证工具'
-Write-Host '  build/client/bin/TYChat-backend.exe 服务端启动器'
+Write-Host '  client/build/client/bin/tychat.exe        客户端'
+Write-Host '  client/build/client/bin/tychat-tests.exe  测试'
+Write-Host '  client/build/client/bin/tychat-probe.exe  探测工具'
+Write-Host '  client/build/client/bin/tychat-filetest.exe 文件传输验证工具'
+Write-Host '  client/build/client/bin/TYChat-backend.exe 服务端启动器'
 Write-Host '  dist/TYChat/                       客户端便携目录（含 ExPlugin）'
 Write-Host '  dist/TYChat-Hub-Plugin/            Hub 插件目录'
 if (-not $NoInstaller) {

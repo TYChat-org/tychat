@@ -1,9 +1,9 @@
 // 测试夹具（测试用副本）与正式文件一致性校验。
 //
-// 目的：拆仓后子仓只带夹具、不再带 examples/sdk 原件；拆仓前用本脚本防止夹具副本漂移。
+// 目的：子仓只带测试夹具，本脚本在伞仓中把夹具与各子仓里的正式文件比对，防止副本漂移。
 // - 夹具缺失 → 失败
-// - 正式文件仍在（拆仓前）→ 必须逐字节一致
-// - 正式文件已不在本仓（拆仓后）→ 跳过比对
+// - 正式文件存在 → 必须逐字节一致
+// - 正式文件不在（例如单独核对某个子仓）→ 跳过比对
 // 用法：node scripts/check-fixtures.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const pairs = [
-  ['client/tests/fixtures/pingpong/main.cjs', 'examples/ExPlugin/PingPong/main.cjs'],
-  ['client/tests/fixtures/sdk/xpr.cjs', 'sdk/node/xpr.cjs'],
-  ['server/test/fixtures/PingPong/main.mjs', 'examples/ServerExPlugin/PingPong/main.mjs'],
+  ['client/tests/fixtures/pingpong/main.cjs', 'sdk/examples/PingPong/main.cjs'],
+  ['client/tests/fixtures/sdk/xpr.cjs', 'sdk/xpr.cjs'],
+  ['hub/test/fixtures/PingPong/main.mjs', 'hub/examples/ServerExPlugin/PingPong/main.mjs'],
   [
-    'server/test/fixtures/PingPong/server-plugin.json',
-    'examples/ServerExPlugin/PingPong/server-plugin.json',
+    'hub/test/fixtures/PingPong/server-plugin.json',
+    'hub/examples/ServerExPlugin/PingPong/server-plugin.json',
   ],
 ];
 

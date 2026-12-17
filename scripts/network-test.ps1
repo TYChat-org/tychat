@@ -25,8 +25,8 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference    = 'SilentlyContinue'
 
 $Root     = Split-Path -Parent $PSScriptRoot
-$Probe    = Join-Path $Root 'build\client\bin\tychat-probe.exe'
-$HubJs    = Join-Path $Root 'server\hub.js'
+$Probe    = Join-Path $Root 'client\build\client\bin\tychat-probe.exe'
+$HubJs    = Join-Path $Root 'hub\hub.js'
 $TmpDir   = Join-Path $Root 'build\tmp'
 $Results  = [System.Collections.Generic.List[object]]::new()
 
@@ -40,7 +40,7 @@ function Record([string]$name, [bool]$ok, [string]$detail) {
 
 $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
 if (-not $nodeExe) { throw '找不到 node.exe' }
-if (-not (Test-Path $Probe)) { throw "找不到 $Probe，请先跑 build-client.ps1 -Tool" }
+if (-not (Test-Path $Probe)) { throw "找不到 $Probe，请先跑 client/scripts/build-client.ps1 -Tool" }
 
 $x64 = Join-Path $QtDir 'bin'
 $mingw = Join-Path $MingwDir 'bin'
@@ -123,7 +123,7 @@ Start-Sleep -Seconds 3
 try {
     $script = Join-Path $TmpDir 'cross-ip.mjs'
     @'
-import { TestClient } from '../../server/test/helpers/test-client.js';
+import { TestClient } from '../../hub/test/helpers/test-client.js';
 
 const PORT = Number(process.argv[2]);
 const LAN = process.argv[3];
@@ -192,7 +192,7 @@ Start-Sleep -Seconds 3
 try {
     $disc = Join-Path $TmpDir 'disc.mjs'
     @'
-import { discoverHubs } from '../../server/discovery.js';
+import { discoverHubs } from '../../hub/discovery.js';
 const hubs = await discoverHubs({ timeoutMs: 2000 });
 console.log(JSON.stringify({ count: hubs.length, hubs }));
 '@ | Set-Content -Path $disc -Encoding utf8

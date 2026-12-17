@@ -31,7 +31,7 @@ try {
     # =======================================================================
     Write-Host ''
     Write-Host '=== 1/5 服务端测试 ===' -ForegroundColor Cyan
-    node --no-warnings --test --test-isolation=none "server/test/*.test.js" "ServerExPlugin/FileTransferServerTool/test/*.test.js" 2>&1 |
+    node --no-warnings --test --test-isolation=none "hub/test/*.test.js" "integration/test/*.test.js" 2>&1 |
         Select-String -Pattern '^ℹ (tests|pass|fail)' | ForEach-Object { Write-Host ('   ' + $_.Line) }
     $serverOk = ($LASTEXITCODE -eq 0)
     Report '服务端测试' $serverOk $(if ($serverOk) { '全过' } else { '存在失败用例' })
@@ -44,7 +44,8 @@ try {
     $env:QT_QPA_PLATFORM = 'offscreen'
     $env:QT_QPA_FONTDIR = 'C:/Windows/Fonts'
 
-    $testsExe = Join-Path $Root 'build\client\bin\tychat-tests.exe'
+    $env:TYCHAT_DIST_DIR = Join-Path $Root 'dist'
+    $testsExe = Join-Path $Root 'client\build\client\bin\tychat-tests.exe'
     if (-not (Test-Path $testsExe)) {
         Report '客户端测试' $false '找不到 tychat-tests.exe，请先跑 build-all.ps1'
     } else {
@@ -58,8 +59,8 @@ try {
         Report '客户端测试' $clientOk $(if ($clientOk) { "$total 项" } else { '存在失败用例' })
     }
 
-    # 插件契约一致性：代码里的方法名必须都写在 third_party/tychat-protocol/docs/plugin-api.md 里
-    $contractScript = Join-Path $Root 'third_party\tychat-protocol\scripts\check-contract.mjs'
+    # 插件契约一致性：代码里的方法名必须都写在 protocol/docs/plugin-api.md 里
+    $contractScript = Join-Path $Root 'protocol\scripts\check-contract.mjs'
     if (Test-Path $contractScript) {
         $contractOut = & node $contractScript 2>&1
         $contractOk = ($LASTEXITCODE -eq 0)
@@ -69,7 +70,7 @@ try {
     # =======================================================================
     Write-Host ''
     Write-Host '=== 3/5 跨语言联调（Node Hub ↔ C++ 客户端）===' -ForegroundColor Cyan
-    $probe = Join-Path $Root 'build\client\bin\tychat-probe.exe'
+    $probe = Join-Path $Root 'client\build\client\bin\tychat-probe.exe'
     $nodeExe = (Get-Command node -ErrorAction SilentlyContinue).Source
 
     if (-not (Test-Path $probe) -or -not $nodeExe) {
@@ -80,7 +81,7 @@ try {
         New-Item -ItemType Directory -Force -Path (Split-Path $db) | Out-Null
 
         $hubProc = Start-Process -FilePath $nodeExe -PassThru -WindowStyle Hidden `
-            -ArgumentList '--no-warnings', 'server/hub.js', '--port', '18700', '--db', $db,
+            -ArgumentList '--no-warnings', 'hub/hub.js', '--port', '18700', '--db', $db,
                           '--invite', 'ACC123', '--name', '验收中心'
         Start-Sleep -Seconds 3
 
@@ -94,7 +95,7 @@ try {
             "握手+鉴权+发送+确认 (exit=$probeExit)"
 
         # 文件传输链路：登录 → 上传 → 下载 → SHA-256 校验
-        $filetest = Join-Path $Root 'build\client\bin\tychat-filetest.exe'
+        $filetest = Join-Path $Root 'client\build\client\bin\tychat-filetest.exe'
         if (Test-Path $filetest) {
             $tmpDir = Join-Path $Root 'build\tmp\filetest'
             New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
