@@ -116,6 +116,7 @@ pwsh -NoProfile -File scripts\acceptance.ps1
 - 服务端插件内核：`hub/docs/server-plugin-kernel.md`
 - 部署与运维：`docs/deployment.md`
 - 历史评审归档：`docs/reviews/`
+- 近期评审与路线图：`docs/xpr-client-review*.md`、`docs/xpr-server-review.md`、`docs/xpr-roadmap.md`
 - XPR / XPR-Server 维护交接手册：`docs/handover-xpr.md`
 
 ## 开发约定

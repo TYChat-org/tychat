@@ -10,9 +10,9 @@
 ## 0. 一分钟速览
 
 - 组织：**TYChat-org**（公开仓）；伞仓 `tychat` 用 submodule 固定 6 个子仓。
-- **契约当前版本**：`tychat-protocol` tag `v1.0.0`、XPR `apiVersion = 1`；`.xprplugin` 格式 v1。
+- **契约当前版本**：`tychat-protocol` tag `v1.0.0` + 4 个文档补丁（当前 `b417b15`，`shared/plugin-api.h` 未变）、XPR `apiVersion = 1`；`.xprplugin` 格式 v1。
 - **命名已全面改为大驼峰**（`HostFileService`、`ChatMessageInbound`、`FileTransfer`…），**不保留旧名/别名**。两套契约的字符串名都是大驼峰；**JS/C++ 代码 API 成员名仍是 camelCase**（`host.chat.send`、`host.log.info`、`host.file.service`）；网络聊天协议消息类型（`chat.send`、`auth.ok`、`hello` 等）与清单 JSON 字段名（`apiVersion` 等）**不在**大驼峰范围。
-- 基线（2026-12-17，伞仓根目录实测）：`check-contract` 通过；`check-fixtures` 4/4；**Hub + 集成 214/214**（hub 195 + integration 19）；**客户端 598 项 0 失败**（`TYCHAT_DIST_DIR` 指向伞仓 `dist`；独立客户端仓无 dist 时 574 项 0 失败）；**SDK selftest 21/21**；**官方客户端插件自测 7/7**。
+- 基线（2026-12-18，伞仓根目录实测）：`check-contract` 通过；`check-fixtures` 4/4；**Hub + 集成 218/218**；**客户端 683 项 0 失败**（`TYCHAT_DIST_DIR` 指向伞仓 `dist`；无 dist 时 dist 样本跳过）；**SDK selftest 21/21**；**官方客户端插件自测 7/7**。
 
 ## 1. 仓库地图与职责边界
 
@@ -30,7 +30,7 @@
 - **你**：XPR / XPR-Server 的代码、测试、契约（与仓管协作发布）、三份内核/插件文档（`plugin-api.md`、`plugin-kernel-v1.md`、`server-plugin-kernel.md`）、`_sdk/server-plugin.mjs`、SDK 的 `xpr.cjs` 契约常量。
 - **仓库管理员（原维护者）**：GitHub 组织/仓库/权限、分支保护（尚未配置）、submodule 指针与版本 tag、Release、`scripts/` 里的构建/打包/签名/验收脚本、`README`/`docs` 归档。**改仓结构、`.gitmodules`、发布、CI 设置、组织权限找仓管。**
 - **联动领域（不归你日常维护，但改契约要一起改）**：官方插件业务逻辑（`tychat-plugins`）、`.xprplugin` 打包器 `xprpack.cjs` 与安装器 C# 解析器（格式/加密密钥双实现）、发布脚本。
-- **评审记录**：本机伞仓 `docs/` 下有 3 份**未入库**评审稿 `xpr-client-review.md`、`xpr-client-review-round3.md`、`xpr-server-review.md`（未提交、未推送，新克隆看不到）。其中 round3 对客户端 XPR 的评分/遗留最接近当前代码；需要长期保留请找仓管归档。已入库的历史评审在 `docs/reviews/`。
+- **评审与路线图**：近期评审稿已归档 `docs/xpr-client-review.md`、`docs/xpr-client-review-round3.md`（客户端 XPR 83/100）、`docs/xpr-server-review.md`；功能路线图建议稿 `docs/xpr-roadmap.md`（排期待确认）；更早的历史评审在 `docs/reviews/`。
 
 ## 2. 环境与常用命令
 
@@ -107,7 +107,7 @@ pwsh -NoProfile -File scripts\acceptance.ps1
 - **方法 26 个**（`apiVersion = 1`）：
   - 插件→宿主（19）：`PluginHello`、`HostLog`、`HostNotify`、`ConvList`、`ChatHistory`、`ChatSendAsUser`、`UiStatusbarSet`、`UiPanelUpdate`、`HostConfigGet`、`HostConfigSet`、`HostStorageGet`、`HostStorageSet`、`HostStop`、`HostFileService`、`HostFilePickOpen`、`HostFilePickSave`、`HostFileSendAsMessage`、`HostFileUpload`、`HostFileDownload`
   - 宿主→插件（7）：`HostWelcome`、`HostEvent`、`HostPipelineInvoke`、`HostUiAction`、`HostPing`、`HostShutdown`、`HostPanelPull`（**`HostUiAction`/`HostPanelPull` 尚未实现派发**）
-- **事件 14 个**（9 已发布 / 5 未发布）：`ConnState`、`AuthOk`、`ConvCreated`、`ConvUpdated`、`PresenceChanged`、`ChatMessageInbound`、`ChatMessageOutbound`、`FileProgress`、`PluginError` 已发布；`AppReady`、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged` **未发布**（`docs/plugin-api.md` 事件表有“发布状态”列，改动后同步更新）。
+- **事件 14 个（全部已发布）**：`AppReady`（粘性：握手后补发一次）、`ConnState`、`AuthOk`、`ConvCreated`、`ConvUpdated`、`ConvOpened`、`PresenceChanged`、`ChatMessageInbound`、`ChatMessageOutbound`、`ChatMessageAcked`、`FileUploaded`、`FileProgress`、`ThemeChanged`、`PluginError`（`docs/plugin-api.md` 事件表有“发布状态”列，改动后同步更新）。
 - **槽位 6 个**：`MenuServices`、`MenuTray`、`TabsRight`、`StatusbarLeft`、`StatusbarRight`、`ChatComposerToolbar`（部分槽位宿主渲染接入有限，改前先 grep 真实渲染点）。
 - **权限 11 个**：`FsReadPlugin`、`FsReadAppdata`、`FsWriteAppdata`、`NetListen`、`NetConnect`、`ChatRead`、`ChatSendAsUser`、`Notify`、`ProcessSpawn`、`Clipboard`、`FileTransfer`。
 - **错误码**：`-32600` 非法请求、`-32601` 方法不存在、`-32602` 参数错误、`-32001` 超时、`-32003` 权限不足（`data.required` 带权限名）、`-32004` 状态不允许、`-32005` 资源不存在。
@@ -128,13 +128,13 @@ pwsh -NoProfile -File scripts\acceptance.ps1
 - 已知遗留：Job Object 在 `waitForStarted()` 之后才 `AssignProcessToJobObject`（窗口期可逃逸），绑定失败只告警继续；`cancelAll` 回调残留（见评审稿）。
 
 ### 3.5 管道（`Pipeline`）
-- 客户端实际只在 `MainWindow.cpp` 接入 `Outbound`（`runPipeline(Stage::Outbound, …, 120)`）；`Inbound` 尚无客户端接入点（模型层未接）。
+- 客户端两条都接入了 `MainWindow.cpp`：`Inbound`（收消息落库前，`runPipeline(Stage::Inbound, message, 120, …)`）与 `Outbound`（发送前，`runPipeline(Stage::Outbound, message, 120, …)`）。
 - 队列/超时行为见 §3.1；`busy` 时 UI 有状态提示，不再静默吞消息。
 
 ### 3.6 `.xprplugin` 解析（`core/PluginPackage.*`）
 - 格式（`protocol/docs/xprplugin-format.md`）：384 字节头（magic、`flags` bit0=服务端包 / bit1=AES-256-CBC 加密、`payloadSha256`、`manifestSha256`、`pluginId` 等）+ zlib 归档；`.zipx` 是标准 ZIP，内含若干 `.xprplugin`（外层不加密）。
 - 加密密钥内置、仅混淆级保护；**打包器 `sdk/xprpack.cjs` 与安装器 `installer/csharp/OfficialPluginsSetup.cs` 双实现**，改格式/密钥要三处联动（含 `protocol` 文档）。
-- 已知遗留（优先修）：`archiveSize`/`payloadSize`/`fileCount`/解压总量上限未设；路径大小写折叠去重、Windows 保留设备名校验未做（见 §7）。
+- 已加固（2026-12-17，client `84fcc01` / sdk `c9c7859` / installer `0124fc9` 同步）：解析输入上限、路径大小写折叠去重与 Windows 保留名校验、覆盖备份、运行中检测等；规范见 `protocol/docs/xprplugin-format.md` §2.2/§3/§7。改这三处实现（`PluginPackage`、`xprpack.cjs`、`OfficialPluginsSetup.cs`）必须同步，且仍无自动化互操作测试。
 
 ## 4. 服务端 XPR-Server 速查（`tychat-hub`）
 
@@ -161,15 +161,14 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 - `scan()`：存在活跃插件时拒绝，需 `stopAll()` 或 `scan({ force: true })`。
 
 ### 4.3 事件主题（服务端 v1，文档 §8）
-- 已由 Hub 实际发布（8）：`ServerReady`、`ServerStopping`、`UserJoined`、`UserLeft`、`PresenceChanged`、`ChatMessageStored`、`ChatMessageBroadcast`、`PluginError`。
-- 文档列出但**尚未发布**（5）：`ConnOpened`、`ConnClosed`、`ChatMessageInbound`、`FileUploaded`、`FileDeleted`。
-- 注意：`docs/server-plugin-kernel.md §8` 里“S3 实现状态”那一行仍写 `PluginError` 未发布、以及“S5 注释… `trust files`”等是**过时文字**，以实际代码/Hub 发布点为准；改动时顺手修正文档。
+- 已由 Hub 发布（13 个全部）：`ServerReady`、`ServerStopping`、`ConnOpened`、`ConnClosed`、`UserJoined`、`UserLeft`、`PresenceChanged`、`ChatMessageInbound`、`ChatMessageStored`、`ChatMessageBroadcast`、`FileUploaded`、`FileDeleted`、`PluginError`（`FileUploaded/FileDeleted` 在 `host.store.addFile/removeFile` 时由内核发布；`docs/server-plugin-kernel.md §8` 已同步 2026-12-17 状态）。
+- 文档小债：`docs/server-plugin-kernel.md` 个别旧示例仍写 `trust files`（旧插件 id；实际官方插件 id 是 `FileTransferServerTool`），以代码为准。
 - 管道预算与语义：`Inbound` 在落库前、`Outbound` 在广播前；`drop` 回错误码；仅 Active 且声明了 pipelines 的插件参与。
 
 ### 4.4 进程外插件协议（S6）
 - 线方法：`Hello`（内核在 `Activate` 前发送，携带 apiVersion/pluginId/name/version/subscriptions/pipelines）、`Activate`、`Deactivate`、`Pipeline`（stage/message，2000 ms 超时）、`HostCall`（`{method, args}`）、通知 `Event`（`{topic, payload}`）。
-- `HostCall` 白名单线名（17 个，`PROCESS_HOST_METHODS`）经 `PROCESS_HOST_DISPATCH` 映射到 JS 路径：
-  `LogDebug/LogInfo/LogWarn/LogError`→`host.log.*`；`Info`→`host.info()`；`Send`→`host.send()`；`Capabilities`→`host.capabilities()`；`StoreGetChannel/StoreGetUser/StoreListChannels/StoreListMembers/StoreListMemberDetails/StoreListUserChannels/StoreGetFile/StoreAddFile`→`host.store.*`；`ConfigGet/ConfigSet`→`host.config.*`。
+- `HostCall` 白名单线名（18 个，`PROCESS_HOST_METHODS`）经 `PROCESS_HOST_DISPATCH` 映射到 JS 路径：
+  `LogDebug/LogInfo/LogWarn/LogError`→`host.log.*`；`Info`→`host.info()`；`Send`→`host.send()`；`Capabilities`→`host.capabilities()`；`StoreGetChannel/StoreGetUser/StoreListChannels/StoreListMembers/StoreListMemberDetails/StoreListUserChannels/StoreGetFile/StoreAddFile/StoreRemoveFile`→`host.store.*`（`removeFile` 需 `StorageWrite`，删除后发布 `FileDeleted`）；`ConfigGet/ConfigSet`→`host.config.*`。
 - 服务端 SDK（`ServerExPlugin/_sdk/server-plugin.mjs`）对外 JS API：`host.on/off/onPipeline/info/send/capabilities/log.*/store.*/config.*`、`host.apiVersion`。`_sdk` 与插件示例的相对路径约定是 `../_sdk/server-plugin.mjs`（部署时插件位于 `ServerExPlugin/<id>/`）。
 - HostApi 已实现与规划：实现见 `docs/server-plugin-kernel.md §11`；`🧭` 规划未实现的有 `host.onReady/onShutdown`（用事件 `ServerReady`/`ServerStopping` 替代）、`host.sendTo`、`host.broadcast`、`host.store.appendMessage`/`ensureTable`、`host.http.route`/`host.http.port`。
 - `host` 与激活代际（generation）绑定：超时/失败/停用后的旧 `host` 调用抛 `CONTEXT_STALE`。
@@ -200,7 +199,7 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 ### 5.3 提交与协作
 - Conventional Commits 风格、中文摘要（如 `feat(xpr): …`、`fix(xpr-server): …`、`refactor(plugin-api): …`、`docs: …`）。
 - 每个子仓各自提交推送；伞仓只收 submodule 指针 + 集成测试/文档/脚本。
-- 不要把无关文件混入提交；伞仓 `docs/` 下 3 个未跟踪评审稿不要 `git add`。
+- 不要把无关文件混入提交；`docs/` 下的评审稿/路线图/交接手册由仓管归档维护。
 - 需要 GitHub 写权限/建仓/改组织设置 → 找仓管；推送前核对 `git remote -v`（本地 clone 派生的临时仓 origin 常指向本地源仓，曾发生过 `gh repo create --push` 不设 origin 导致 tag 误推本地主仓的事故）。
 
 ## 6. 关键文档入口
@@ -217,18 +216,20 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 | 官方文件传输插件 | `plugins/README.md`、`plugins/file-transfer/{client,server}/` |
 | 部署与运维 | `docs/deployment.md` |
 | 历史评审归档 | `docs/reviews/plugin-kernel-review*.md` |
-| 近期评审稿（**未入库，本地 limited**） | 伞仓本地 `docs/xpr-client-review-round3.md`（83/100）、`docs/xpr-client-review.md`、`docs/xpr-server-review.md` |
+| 近期评审稿（已归档） | `docs/xpr-client-review-round3.md`（83/100）、`docs/xpr-client-review.md`、`docs/xpr-server-review.md` |
+| 功能路线图（建议稿） | `docs/xpr-roadmap.md` |
 
 ## 7. 已知未完成与评审遗留（排期参考）
 
 ### 7.1 客户端 XPR
-- **未发布事件 5 个**：`AppReady`、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged`；`HostUiAction`、`HostPanelPull` 尚未实现派发。
+> 2026-12-17 维护者已补齐：14 个事件全部发布（`AppReady` 粘性）、`Inbound` 管道接入、`.xprplugin` 解析加固。以下为剩余项。
+- **`HostUiAction`、`HostPanelPull` 尚未实现派发**（方法已在契约表里声明）。
 - **`via` 不跨端**：仅本地 `appendLocal` 角标；协议无 `via` 字段、Hub 不落库（文档已如实标注）。
 - **`requires.plugins` 不强制**：客户端只做环检测，不按依赖顺序启动。
 - **`manifestHash` 只算 `plugin.json` 文本**：只换代码不触发重新确认；信任 UI 在清单变化时按旧授权预勾选（评审建议最小化）。
-- **`Kernel.cpp` 约 880 行**（自定 600 行红线，未拆分）。
+- **`Kernel.cpp` 约 885 行**（自定 600 行红线，未拆分）。
 - **`restart → stop` 竞态**、`cancelAll` 回调残留、Job Object 在进程启动后才 attach（见评审稿 Top 5）。
-- **`.xprplugin` 解析健壮性**：`archiveSize`/`payloadSize`/`fileCount`/解压总量上限未设；大小写折叠去重、Windows 保留设备名校验未做（客户端 `PluginPackage` 与安装器 C# 双实现需同步）。
+- **`.xprplugin` 三处实现同步**：解析/打包/安装器 C# 的格式与上限规则已同步加固，但仍无自动化互操作测试（见 §7.2 末条）。
 - **客户端测试盲区**：3 个进程 e2e 在无 node/无管道环境会跳过；CI 要保证跑满；dist 样本（24 项断言）依赖 `TYCHAT_DIST_DIR`/`dist` 产物。
 - **官方 Hub 插件接入浅**：backend RPC 模式忽略 `HostEvent`/`HostWelcome`，未调用 HostApi、未声明权限；无已保存配置时默认 8418 + 随机邀请码。
 - 槽位部分未接渲染（如 `ChatComposerToolbar`）；改 UI 槽位前先 grep 渲染点。
@@ -237,13 +238,12 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 - **审计未落盘**：当前 200 条内存环 + `audit` 事件 + 日志；评审建议落盘。
 - **进程外插件资源边界**：无资源配额/进程树限制；`_sdk` 进程插件只声明能力、不注册实现（`provide` 在进程插件中不可用）；越权与权限在进程内是声明+审计。
 - **HostApi 规划未实现**：`host.onReady/onShutdown`（用 `ServerReady`/`ServerStopping` 事件替代）、`host.sendTo`、`host.broadcast`、`host.store.appendMessage`/`ensureTable`、`host.http.route`/`host.http.port`（见 `docs/server-plugin-kernel.md §11` 的 🧭 项）。
-- **事件缺口**：`ConnOpened`、`ConnClosed`、`ChatMessageInbound`、`FileUploaded`、`FileDeleted` 未发布。
 - **事件未转发到 Hub 插件子进程**（backend 忽略 `HostEvent`）；`via` 未落库。
-- 服务端文档有旧名/旧状态残留：`§8` 的“S3 实现状态”仍把 `PluginError` 列为未发布（已过时）；`trust files` 示例中的 `files` 旧 id 应为 `FileTransferServerTool`（插件改名后未全面更新）；`§13` 仍称 files。
+- 服务端文档有旧名残留：`trust files` 示例中的 `files` 旧 id 应为 `FileTransferServerTool`（改名后未全面更新）；`§13` 仍称 files。
 - 安装器 C# 与 SDK `xprpack.cjs` 对 `.xprplugin`/加密密钥是双实现，无自动化互操作测试（格式变更必须两边同步并人工/CI 验证）。
 
 ### 7.3 待仓管处理（非代码）
-- 3 份评审稿是否归档入库；伞仓旧 tag 未推送；子仓 CI 与分支保护未配置；拆仓后 `scripts/build-all.ps1` / `package.ps1` / `build-installer.ps1` / `acceptance.ps1` **仅做了路径适配与语法检查，尚未端到端跑通发布链**（需 Windows + Qt windeployqt + csc + 签名证书）。
+- 子仓 CI 与分支保护未配置；拆仓后 `scripts/build-all.ps1` / `package.ps1` / `build-installer.ps1` / `acceptance.ps1` **仅做了路径适配与语法检查，尚未端到端跑通发布链**（需 Windows + Qt windeployqt + csc + 签名证书）。评审稿/路线图已归档、伞仓历史 tag 已推送；`client` 内嵌套协议指针已同步到 `b417b15`。
 
 ## 8. 环境陷阱与故障排除
 
@@ -265,9 +265,9 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 ## 9. 第一次上手清单
 
 1. 伞仓分步 clone + `git submodule update --init --recursive`（见 §2.2）。
-2. 按 §2.3 跑基线：214 / 598（或 574）/ 21 / 7，记录结果确认环境正常。
+2. 按 §2.3 跑基线：218 / 683（带 `TYCHAT_DIST_DIR=dist`；无 dist 时跳过 dist 样本）/ 21 / 7，记录结果确认环境正常。
 3. 通读 `protocol/docs/plugin-api.md`、`client/docs/plugin-kernel-v1.md`、`hub/docs/server-plugin-kernel.md`。
-4. 读本机（如有）`docs/xpr-client-review-round3.md`（最近评审、83/100）与 `docs/xpr-server-review.md`，对照 §7 了解遗留；若新克隆里没有，向仓管要归档。
+4. 读 `docs/xpr-client-review-round3.md`（最近评审、83/100）与 `docs/xpr-server-review.md`，对照 §7 了解遗留；路线图见 `docs/xpr-roadmap.md`。
 5. 先做一个小练习：例如补一个已声明但未发布的事件（`ThemeChanged`/`FileUploaded` 等）——按 §5.2 的清单走一遍 `protocol → client/hub → sdk/插件/夹具 → 伞仓指针`，确认测试全绿。
 6. 记住边界：契约先 protocol；命名大驼峰；不兼容旧名；JS API 保持 camelCase。
 7. 分支/提交：子仓提交并 push（需要权限找仓管），提交信息中文 Conventional Commits；伞仓更新 submodule 指针。
@@ -280,6 +280,6 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 - **仓库管理员**：TYChat-org 组织与仓库、分支保护、权限；submodule 指针与版本 tag；Release 与签名；`.gitmodules`、`scripts/` 发布链；`README`、`docs/` 归档；CI；仓库卫生；许可证。
 - **XPR / XPR-Server 维护者（你）**：`tychat-client/src/xpr/` 及插件宿主集成、`tychat-hub/kernel/` + `ServerExPlugin/_sdk/`、SDK `xpr.cjs` 契约常量、三份内核/插件文档、`protocol` 契约（与仓管协作打 tag）、相关测试。
 - **需要联动**：官方插件功能（plugins 仓）、`.xprplugin` 打包器/安装器（sdk/installer 仓）、发布脚本；需要改跨仓结构或发布时找仓管。
-- 交接时未入库文件：伞仓 `docs/` 下 3 个未跟踪评审稿；本机 `build/` 下拆分/验证临时目录（忽略，不提交）。
+- 本机 `build/` 下拆分/验证临时目录（忽略，不提交）；伞仓 `docs/` 下评审稿与路线图均已归档入库。
 
 > 祝新鱼接手顺利；契约是骨头，测试是鳃，别让它们漏水。

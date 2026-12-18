@@ -1,0 +1,129 @@
+# XPR / XPR-Server 功能路线图（建议稿）
+
+> 整理日期：2026-12-17
+> 依据：[handover-xpr.md](handover-xpr.md)（§3 客户端 XPR、§4 服务端 XPR-Server、§7 已知未完成）、[plugin-api.md](../protocol/docs/plugin-api.md)、[server-plugin-kernel.md](../hub/docs/server-plugin-kernel.md)、[xpr-client-review-round3.md](xpr-client-review-round3.md)
+> 性质：**建议稿**，排期与取舍待确认；不是已批准计划。
+> 范围：XPR 客户端插件内核、XPR-Server 服务端插件内核、契约与插件生态（打包/安装/签名）。不含聊天业务功能。
+
+## 0. 原则
+
+1. **先补全已声明能力，再加新能力**：契约里已有名字、文档标了 ❌/未实现的部分优先；它们改动可控、测试好补。
+2. **v1 内只做兼容新增**（新方法/事件/权限/字段），不改旧名；破坏性变更（签名格式、交互式消息卡片、协议字段扩展）等 v2 窗口一起做。
+3. **契约唯一事实源是 `tychat-protocol`**：改动按 [handover-xpr.md §5.2](handover-xpr.md) 的顺序走 `protocol → client/hub → sdk/plugins → 伞仓指针`，并跑全套测试。
+4. **功能越多，解析器与回归门禁越要先稳**：`.xprplugin` 输入上限、C# 安装器与 `xprpack.cjs` 互操作测试、进程 e2e 进 CI，是生态功能的入场券。
+
+## 1. 优先级总览
+
+| 优先级 | 功能 | 一句话价值 | 主要落点 |
+|---|---|---|---|
+| P0 | 客户端 Inbound 管道接入 | 收到消息也能被插件拦截/改写/打标签 | `client/src/ui/MainWindow.cpp`、`xpr/Pipeline` |
+| P0 | 剩余事件 + 宿主→插件调用 | 补齐事件面与 `HostUiAction`/`HostPanelPull`，面板联动、文件/发送追踪才完整 | `MainWindow.cpp`、`xpr/Kernel.cpp`、`xpr/Manifest.cpp` |
+| P0 | `via` 跨端 | 插件代发消息在所有客户端和 Hub 库中可追溯 | `protocol/shared/protocol.md`、`hub/hub.js`、`client` |
+| P0 | `requires.plugins` 强制 | 依赖拓扑启动、缺失提示、停用级联，插件组合不再间歇失败 | `client/src/xpr/Kernel.cpp` |
+| P0 | 服务端未发布事件 + HostApi 规划项 | 补齐服务端事件面；`sendTo`/`broadcast`/`http.route`/`ensureTable` 让插件少造轮子 | `hub/kernel/kernel.js`、`hub/hub.js` |
+| P1 | 配置 schema + 自动设置页 | 插件声明配置字段，宿主自动渲染并加密敏感值 | `protocol` 清单字段、`client` 设置 UI、`hub` 配置 |
+| P1 | 斜杠命令/快捷指令注册 | 输入框补全 + 统一分发，机器人插件不再手扫文本 | `protocol` 新方法/清单字段、`client` 输入框、`xpr/RpcDispatcher` |
+| P1 | 插件间能力调用（客户端） | 翻译/OCR/TTS/命令路由等能力可复用；服务端已有 `provide/capability` | `protocol` 新方法、`client/src/xpr` |
+| P1 | 开发者模式 | 未打包目录直载、自动重启、RPC/事件追踪、`xprpack --watch` | `client` 启动参数与 `sdk/xprpack.cjs` |
+| P1 | 插件签名 + 内网插件源 + 更新回滚 | 发布者认证、局域网更新、失败回滚；解决哈希只防损坏不防篡改 | `protocol` 格式保留区、`sdk/xprpack.cjs`、`installer` C#、`client` |
+| P2 | 交互式消息卡片 | 插件发带按钮/表单的消息（审批、投票、确认） | 网络协议消息 kind、`hub` 存储、`client` 渲染 |
+| P2 | 消息渲染/右键动作扩展 | 插件加角标、折叠块、链接预览、右键动作 | `client` 渲染层、`protocol` 槽位/事件 |
+| P2 | 服务端调度 + 审计落盘 + 诊断包 | 定时任务、审计可查、一键排障 | `hub/kernel`、`hub/admin.js`、`client` 诊断导出 |
+| P2 | 进程外插件资源配额 | 服务端第三方插件内存/CPU/进程树限制 | `hub/kernel/process-host.js` |
+
+## 2. P0：补全已声明能力
+
+### 2.1 客户端 Inbound 管道接入
+- **现状**：客户端只在 `MainWindow::sendCurrent()` 接了 `Outbound`；`Pipeline::Stage::Inbound` 没有宿主调用点。
+- **做什么**：收消息落库/渲染前跑 Inbound 管道，语义与 Outbound 一致（`pass/drop/replace`，预算 120 ms）。
+- **价值**：敏感词过滤、自动分类、bot 触发、消息标注不必再靠 Outbound 预判。
+- **验收**：插件声明 `pipelines: [{stage:"Inbound"}]` 后能对收到的消息 drop/replace；现有 Outbound 行为与测试不回退。
+
+### 2.2 剩余事件与宿主→插件调用
+- **客户端未发布**：`AppReady`、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged`（5 个）；`HostUiAction`、`HostPanelPull` 未派发。
+- **服务端未发布**：`ConnOpened`、`ConnClosed`、`ChatMessageInbound`、`FileUploaded`、`FileDeleted`（5 个）。
+- **做什么**：按 `plugin-api.md` 事件表“发布状态”列逐个补发布点；同步更新发布状态与测试。`HostUiAction`/`HostPanelPull` 接到面板渲染器，先做最小闭环（按钮动作 → 宿主 → 插件请求）。
+- **验收**：事件表全部 ✅；插件订阅后能收到对应事件；`HostUiAction` 有端到端用例。
+
+### 2.3 `via` 跨端
+- **现状**：只有本地 `appendLocal` 角标；网络消息不带、Hub 不落库。
+- **做什么**：网络协议加 `via` 字段 → Hub 落库/广播保留 → 客户端渲染；`ChatSendAsUser` 由内核强制注入，插件不可伪造或省略。
+- **验收**：A 机插件代发，B 机看到“由 XX 插件代发”；Hub 数据库有 `via` 列；伪造 `via` 的请求被忽略或拒绝。
+
+### 2.4 `requires.plugins` 强制
+- **现状**：客户端只做环检测与声明，启动时不保证依赖已就绪。
+- **做什么**：按依赖拓扑启动；缺失/未启用依赖给出明确提示；停用被依赖插件时级联停用或标 `NeedsRestart`。
+- **验收**：A 依赖 B 时，B 未启动 A 不进入 `Ready` 并提示原因；停 B 后 A 不再 `Ready`。
+
+### 2.5 服务端未发布事件与 HostApi 规划项
+- **做什么**：补 5 个事件；按 [server-plugin-kernel.md §11](../hub/docs/server-plugin-kernel.md) 的 🧭 项实现 `sendTo`、`broadcast`、`http.route`、`http.port`、`store.ensureTable`（`onReady/onShutdown` 已由 `ServerReady`/`ServerStopping` 事件替代，不重复做）。
+- **约束**：`http.route` 要配鉴权与 `NetListen` 权限；`ensureTable` 要有 schema 白名单/命名空间限制，避免插件改坏 Store。
+- **验收**：进程内/进程外插件都能调用；未授权调用被拒并记审计；`http.route` 有鉴权用例。
+
+## 3. P1：插件开发生态
+
+### 3.1 配置 schema + 自动设置页
+- **做什么**：清单增加 `contributes.configuration`（字段类型、默认值、枚举、说明、`secret` 标记）；客户端插件面板/设置页按 schema 自动渲染表单，读写仍走 `HostConfigGet/Set`；敏感值用 Windows DPAPI 加密后再落盘。服务端提供 JSON schema 校验与配置文件模板。
+- **验收**：示例插件不写 UI 即可获得可编辑设置页；`secret` 字段不进入明文日志/QSettings。
+
+### 3.2 斜杠命令/快捷指令注册
+- **做什么**：清单增加 `contributes.commands`（命令名、参数提示、权限）；客户端输入框识别 `/` 并补全，宿主统一解析后调用插件；保留管道兼容旧做法。
+- **验收**：输入 `/` 出现命令列表；执行 `/ping` 能触发插件并带参数；未授权命令不展示且调用被拒。
+
+### 3.3 插件间能力调用（客户端）
+- **现状**：客户端只有清单 `capabilities` 声明与 `HostWelcome` 下发，没有注册/调用面；服务端有 `provide/capability`（进程外不支持）。
+- **做什么**：新增 `HostCapability*` 方法（注册/查询/调用），带超时、重入保护与权限校验；明确“能力名全局唯一/冲突拒绝”。
+- **验收**：插件 A 声明并注册能力，插件 B 授权后调用成功；停用 A 后调用失败并有明确错误码。
+
+### 3.4 开发者模式
+- **做什么**：`--plugin-dev-dir` 直接加载未打包目录（跳过 `ExPlugin` 扫描限制或并行加载）；文件监视 + 自动重启；RPC 帧/事件追踪开关（日志面板或文件）；`xprpack --watch`；Node 版宿主模拟器（不开客户端即可测插件握手/事件/管道）。
+- **验收**：改插件代码保存后 1–2 秒自动重启并重新握手；追踪日志能定位一次完整 RPC 往返。
+
+### 3.5 插件签名 + 内网插件源 + 更新回滚
+- **现状**：`.xprplugin` 有 CRC/哈希与 AES 加密（内置密钥仅混淆）；哈希只防损坏不防篡改。
+- **做什么**：格式保留区放 Ed25519 发布者签名（公钥指纹 + 签名）；宿主可记住“信任此发布者”；插件面板可配置局域网共享/内网 HTTP 插件源，检查更新、下载、校验、安装；覆盖安装保留上一版用于回滚。
+- **约束**：格式变更要 `protocol` + `sdk/xprpack.cjs` + `installer` C# 三处联动并加互操作测试；内网源不强制 TLS，但要有签名校验兜底。
+- **验收**：篡改包被拒；同发布者新版本可更新；失败可回滚到上一版；C# 与 Node 打包器互测通过。
+
+## 4. P2：TYChat 场景差异化
+
+### 4.1 交互式消息卡片
+- 插件发送带按钮/表单的消息（审批、投票、确认、快捷回复），需要扩展网络协议消息 kind、Hub 存储与客户端渲染，并与 `HostUiAction`/`HostPanelPull` 打通双向交互。
+- 风险最高、价值也高：建议等 v2 契约窗口，先做只读卡片（无按钮）验证渲染管线。
+
+### 4.2 消息渲染/右键动作扩展
+- 插件给消息加角标、折叠块、链接预览，或注册消息右键动作；在 Outbound 改写之外提供结构化扩展点。
+
+### 4.3 服务端调度 + 审计落盘 + 诊断包
+- `host.schedule` 定时任务（替代插件自建 timer）；审计从 200 条内存环改为落盘/轮转 + `audit` 查询命令；客户端记录成功权限调用；一键导出诊断包（清单/哈希/日志/事件追踪/资源峰值）。
+
+### 4.4 进程外插件资源配额
+- 服务端进程外插件目前无内存/CPU/进程树限制；参照客户端 Job Object 做资源上限、超限终止与熔断。
+
+## 5. 前置技术债（不是功能，但建议先做）
+
+| 项 | 说明 | 来源 |
+|---|---|---|
+| `.xprplugin` 解析健壮性 | `archiveSize`/`payloadSize`/`fileCount`/解压总量无上限；大小写折叠去重、Windows 保留设备名未校验；客户端 `PluginPackage` 与安装器 C# 双实现需同步 | 交接手册 §7.1、round3 评审 −3 |
+| 双实现互操作测试 | `xprpack.cjs` 与 `OfficialPluginsSetup.cs` 对格式/加密密钥各写一份，无自动化互测 | 交接手册 §7.2 |
+| 客户端进程 e2e 进 CI | 3 个进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 |
+| `Kernel.cpp` 拆分 | 约 880 行，超自定 600 行红线；把扫描/信任/管道调用表/ping 拆出 | round3 评审 −2 |
+| 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 |
+| 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；客户端 `manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 |
+| 文档同步 | 服务端 `§8` S3 状态、`trust files` 旧 id；客户端 `plugin-kernel-v1.md` 旧段落（“不能逐条勾选”“同一时刻只允许一条消息在管道里”） | 交接手册 §7.2 |
+
+## 6. 建议迭代顺序
+
+| 迭代 | 内容 | 出口标准 |
+|---|---|---|
+| **R1 契约补全** | P0 五项 + 前置技术债中的解析健壮性/进程 e2e CI | 事件表全 ✅；`via` 跨端；Inbound 管道有用例；进程 e2e 不跳过；全套基线绿 |
+| **R2 开发体验** | 配置 schema、命令注册、开发者模式、Kernel 拆分 | 示例插件零 UI 获得设置页；`/` 命令可用；改代码自动重启；`Kernel.cpp` 回落到红线内 |
+| **R3 生态分发** | 插件签名、内网插件源、更新回滚、双实现互操作测试 | 篡改包被拒；更新/回滚可用；C# 与 Node 互测通过 |
+| **R4 交互与运维** | 消息卡片、渲染/右键动作、调度/审计落盘/诊断包、服务端资源配额 | 卡片审批闭环可用；审计可查询；进程外插件超限可熔断 |
+
+## 7. 暂缓 / 不做（v1）
+
+- 公网插件市场：项目定位是内网/离线，先做内网源与离线导入。
+- WASM/重沙箱运行时：成本高，v1 信任模型仍是“用户逐项授权 + 进程级资源上限”。
+- 全量热重载（生产模式）：开发者模式只做“改代码自动重启”，生产安装仍提示重启主程序。
+- v1 内破坏性契约改动：签名格式、交互式消息卡片、协议字段扩展等留到 v2 一起定。
