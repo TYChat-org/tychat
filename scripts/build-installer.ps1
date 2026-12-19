@@ -29,6 +29,24 @@ $ProgressPreference    = 'SilentlyContinue'
 
 $Root = Split-Path -Parent $PSScriptRoot
 
+# 框架依赖多文件发布（无 NuGet 源时无法拉 .NET 10 runtime pack / ILLink.Tasks，故不启用自包含单文件）：
+# 把 publish 目录里的文件复制到目标目录；apphost 内嵌的程序集名不变，但宿主按 exe 文件名查找
+# <exe>.runtimeconfig.json / <exe>.deps.json，所以这两个文件按目标 exe 名重命名一份。
+function Copy-PublishDir([string]$pubDir, [string]$assemblyName, [string]$outExe) {
+    $outDir = Split-Path -Parent $outExe
+    if (-not $outDir) { $outDir = '.' }
+    New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+    $base = [IO.Path]::GetFileNameWithoutExtension($outExe)
+    $exeName = [IO.Path]::GetFileName($outExe)
+    Get-ChildItem -LiteralPath $pubDir -File | ForEach-Object {
+        $name = $_.Name
+        if ($name -ieq ($assemblyName + '.exe')) { $name = $exeName }
+        elseif ($name -ieq ($assemblyName + '.runtimeconfig.json')) { $name = $base + '.runtimeconfig.json' }
+        elseif ($name -ieq ($assemblyName + '.deps.json')) { $name = $base + '.deps.json' }
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $outDir $name) -Force
+    }
+}
+
 # ---------------------------------------------------------------------------
 # 官方插件安装管理器：内嵌官方插件的 .xprplugin，独立编译
 # ---------------------------------------------------------------------------
@@ -60,25 +78,27 @@ if ($OfficialPlugins) {
     $env:TMP  = $env:TEMP
     New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 
-    $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    $netDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-    $refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll',
-              'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll') |
-        ForEach-Object { '/r:' + (Join-Path $netDir $_) }
-
-    $cscArgs = @(
-        '/nologo'
-        '/target:winexe'
-        '/optimize+'
-        ('/out:' + $mgrOut)
-        ('/resource:' + $hubPkg + ',TYCHAT_PLUGIN_HUB')
-        ('/resource:' + $mgrPkg + ',TYCHAT_PLUGIN_EXPLUGINMANAGER')
-        ('/win32icon:' + (Join-Path $Root 'installer\csharp\setup.ico'))
-        ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
-    ) + $refs + @((Join-Path $Root 'installer\csharp\OfficialPluginsSetup.cs'))
-
-    & $csc @cscArgs
-    if ($LASTEXITCODE -ne 0) { throw "C# 编译失败（退出码 $LASTEXITCODE）" }
+    # .NET 10 SDK 风格项目：dotnet publish → 单文件 exe（框架依赖：目标机需 .NET 10 Desktop Runtime；内嵌官方插件包）
+    $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source
+    if (-not $dotnet) { throw '找不到 dotnet（需要 .NET 10 SDK）' }
+    $env:DOTNET_CLI_HOME = Join-Path $Root 'build\tmp\dotnet-home'
+    New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME | Out-Null
+    $pubDir = Join-Path $work 'publish'
+    if (Test-Path $pubDir) { Remove-Item $pubDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $pubDir | Out-Null
+    $icon = Join-Path $Root 'installer\csharp\setup.ico'
+    $proj = Join-Path $Root 'installer\csharp\OfficialPluginsSetup.csproj'
+    $pubArgs = @(
+        'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows', '--no-self-contained',
+        '-p:DebugType=none', '-p:DebugSymbols=false', '-p:RestoreIgnoreFailedSources=true',
+        "-p:HubPkgZip=$hubPkg", "-p:ManagerPkgZip=$mgrPkg",
+        '-o', $pubDir, '-nologo'
+    )
+    if (Test-Path $icon) { $pubArgs += "-p:AppIcon=$icon" }
+    & $dotnet @pubArgs
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
+    if (-not (Test-Path (Join-Path $pubDir 'OfficialPluginsSetup.dll'))) { throw "发布后找不到 $pubDir\OfficialPluginsSetup.dll" }
+    Copy-PublishDir $pubDir 'OfficialPluginsSetup' $mgrOut
 
     Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
     $size = (Get-Item $mgrOut).Length / 1MB
@@ -104,18 +124,17 @@ if ($Hub) {
 
 $ZipPath = Join-Path $WorkDir 'payload.zip' 
 
-$Csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$NetDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-
-if (-not (Test-Path $Csc)) { throw "找不到 C# 编译器: $Csc" }
+$dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source
+if (-not $dotnet) { throw '找不到 dotnet（需要 .NET 10 SDK）' }
+$env:DOTNET_CLI_HOME = Join-Path $Root 'build\tmp\dotnet-home'
+New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME | Out-Null
 if (-not (Test-Path $PayloadDir)) { throw "找不到待打包目录: $PayloadDir（请先跑 package.ps1）" }
 if (-not (Test-Path $SrcFile)) { throw "找不到源码: $SrcFile" }
 
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
-# csc 需要可写的 %TEMP%；某些受限环境（如 DSH 沙箱）的系统 TEMP 是只读的，
-# 这里统一指到工作区内，保证编译稳定。
-$env:TEMP = Join-Path $Root 'build\tmp\csc-temp'
+# 受限环境（如 DSH 沙箱）的系统 TEMP 只读：统一指到工作区内（NuGet/dotnet 临时文件也用它）
+$env:TEMP = Join-Path $Root 'build\tmp\dotnet-temp'
 $env:TMP  = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 
@@ -151,39 +170,28 @@ if ($Uninstaller) {
 # ---------------------------------------------------------------------------
 Write-Host '[2/3] 编译安装器 ...' -ForegroundColor Cyan
 
-$refs = @(
-    'System.dll'
-    'System.Core.dll'
-    'System.Drawing.dll'
-    'System.Windows.Forms.dll'
-    'System.IO.Compression.dll'
-    'System.IO.Compression.FileSystem.dll'
-) | ForEach-Object { '/r:' + (Join-Path $NetDir $_) }
-
-$cscArgs = @(
-    '/nologo'
-    '/target:winexe'
-    '/optimize+'
-    ('/out:' + $OutExe)
-    # 卸载器不嵌 payload；安装器嵌入 zip
-    $(if ($Uninstaller) { '' } else { '/resource:' + $ZipPath + ',' + $PayloadName })
-    ('/win32icon:' + (Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))))
-    ('/win32manifest:' + (Join-Path $Root 'installer\csharp\app.manifest'))
-) + $refs + @($SrcFile)
-
-# 没有图标就跳过，避免编译失败
-if (-not (Test-Path (Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))))) {
-    $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32icon:*' }
+# .NET 10 SDK 风格项目：dotnet publish → 单文件 exe（框架依赖：目标机需 .NET 10 Desktop Runtime；内嵌 payload）
+$proj = if ($Hub) { Join-Path $Root 'installer\csharp\HubSetup.csproj' } else { Join-Path $Root 'installer\csharp\TYChatSetup.csproj' }
+$assemblyName = if ($Hub) { 'HubSetup' } else { 'TYChatSetup' }
+$pubDir = Join-Path $WorkDir 'publish'
+if (Test-Path $pubDir) { Remove-Item $pubDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $pubDir | Out-Null
+$iconFile = Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))
+$pubArgs = @(
+    'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows', '--no-self-contained',
+    '-p:DebugType=none', '-p:DebugSymbols=false', '-p:RestoreIgnoreFailedSources=true',
+    '-o', $pubDir, '-nologo'
+)
+if (-not $Uninstaller) {
+    $pubArgs += "-p:PayloadZip=$ZipPath"
+    $pubArgs += "-p:PayloadName=$PayloadName"
 }
-if (-not (Test-Path (Join-Path $Root 'installer\csharp\app.manifest'))) {
-    $cscArgs = $cscArgs | Where-Object { $_ -notlike '/win32manifest:*' }
-}
+if (Test-Path $iconFile) { $pubArgs += "-p:AppIcon=$iconFile" }
+& $dotnet @pubArgs
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
 
-# 过滤掉空字符串（卸载器模式下 /resource 项为空）
-$cscArgs = $cscArgs | Where-Object { $_ -ne '' -and $null -ne $_ }
-
-& $Csc @cscArgs
-if ($LASTEXITCODE -ne 0) { throw "C# 编译失败（退出码 $LASTEXITCODE）" }
+if (-not (Test-Path (Join-Path $pubDir ($assemblyName + '.dll')))) { throw "发布后找不到 $pubDir\$assemblyName.dll" }
+Copy-PublishDir $pubDir $assemblyName $OutExe
 
 # ---------------------------------------------------------------------------
 Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
