@@ -98,11 +98,11 @@
 
 ### 4.3 服务端调度 + 审计落盘 + 诊断包
 - `host.schedule` 定时任务（替代插件自建 timer）；审计从 200 条内存环改为落盘/轮转 + `audit` 查询命令；客户端记录成功权限调用；一键导出诊断包（清单/哈希/日志/事件追踪/资源峰值）。
-- 进度（2026-12-20）：`host.schedule` 已实现（protocol `HostSchedule`/`HostUnschedule`/`HostScheduleTick`；hub 内核进程内/进程外，每插件上限 32、intervalMs 1000..86400000、once、停用自动清理；服务端 SDK `host.schedule`/`host.unschedule`；hub 测试 16/16）。**审计落盘/轮转 + `audit` 查询命令已实现**（`<dataDir>/audit/audit.jsonl`，1 MiB/3 个历史轮转；`kernel.auditQuery(filter)`；管理控制台 `audit [N]`；测试 88/88）。客户端权限审计（AuditLog，成功/被拒的受权限调用，内存 500 条）与一键诊断包导出（store ZIP：manifest.json/audit.json/resources.json/trace.txt/logs/）已实现（client 测试 28 项）。**客户端审计已落盘**（`AppDataLocation/audit.jsonl`，1 MiB 轮转、保留 .1/.2、启动读回历史，诊断包 audit.json 含上一会话历史）；启用 `--plugin-trace` 时的真进程「成功权限调用→审计」端到端仍待真机复跑。
+- 进度（2026-12-20）：`host.schedule` 已实现（protocol `HostSchedule`/`HostUnschedule`/`HostScheduleTick`；hub 内核进程内/进程外，每插件上限 32、intervalMs 1000..86400000、once、停用自动清理；服务端 SDK `host.schedule`/`host.unschedule`；hub 测试 16/16）。**审计落盘/轮转 + `audit` 查询命令已实现**（`<dataDir>/audit/audit.jsonl`，1 MiB/3 个历史轮转；`kernel.auditQuery(filter)`；管理控制台 `audit [N]`；测试 88/88）。客户端权限审计（AuditLog，成功/被拒的受权限调用，内存 500 条）与一键诊断包导出（store ZIP：manifest.json/audit.json/resources.json/trace.txt/logs/）已实现（client 测试 28 项）。**客户端审计已落盘**（`AppDataLocation/audit.jsonl`，1 MiB 轮转、保留 .1/.2、启动读回历史，诊断包 audit.json 含上一会话历史）；**真进程「成功权限调用→审计→诊断包」端到端已验证（2026-12-21，可 spawn 环境）**：`client/tests/test_e2e_proc.cpp` 的 `e2eaudit` 真进程插件在握手回包后调 `HostNotify` → 权限通过 → `AuditLog` 记录 ok=true → `Diagnostics::exportBundle` 导出 zip 含 `HostNotify`/`Notify`/`e2eaudit`/`manifest.json`；`[e2e-proc]` 29/0、`[rpc]` 64/0、hub 全量 221/221。
 
 ### 4.4 进程外插件资源配额
 - 服务端进程外插件目前无内存/CPU/进程树限制；参照客户端 Job Object 做资源上限、超限终止与熔断。
-- 进度（2026-12-20）：部分完成——服务端清单 `runtime.limits`（memoryMb 默认 1024 / maxOutputBytes 默认 32 MiB / maxLifetimeMs / maxTrips 默认 3 / tripWindowMs 默认 5 分钟 / memoryPollMs 默认 2000）；ProcessHost 输出总量+最长存活+内存轮询（Windows tasklist / Linux /proc）超限即终止进程树（Windows taskkill /T /F），limitTripped → 内核按窗口计数熔断（`isCircuitBroken` / `resetCircuit`，熔断后 activate 被拒）；测试 `hub/test/limits.test.js`（解析/清单/真进程超限→熔断；当前沙盒不能 spawn 时跳过）。**未做**：CPU 时间硬配额、原生 Job Object/进程数上限（hub 零 npm 依赖、纯 Node 无原生绑定）；内存轮询是软限额（主进程、不含子进程树）。
+- 进度（2026-12-20）：部分完成——服务端清单 `runtime.limits`（memoryMb 默认 1024 / maxOutputBytes 默认 32 MiB / maxLifetimeMs / maxTrips 默认 3 / tripWindowMs 默认 5 分钟 / memoryPollMs 默认 2000）；ProcessHost 输出总量+最长存活+内存轮询（Windows tasklist / Linux /proc）超限即终止进程树（Windows taskkill /T /F），limitTripped → 内核按窗口计数熔断（`isCircuitBroken` / `resetCircuit`，熔断后 activate 被拒）；测试 `hub/test/limits.test.js`（解析/清单/真进程超限→熔断；当前沙盒不能 spawn 时跳过；**2026-12-21 在可 spawn 环境实跑 3/3 通过**）。**未做**：CPU 时间硬配额、原生 Job Object/进程数上限（hub 零 npm 依赖、纯 Node 无原生绑定）；内存轮询是软限额（主进程、不含子进程树）。
 
 ## 5. 前置技术债（不是功能，但建议先做）
 
@@ -110,7 +110,7 @@
 |---|---|---|
 | `.xprplugin` 解析健壮性 | `archiveSize`/`payloadSize`/`fileCount`/解压总量上限；大小写折叠去重、Windows 保留设备名；客户端 `PluginPackage` 与安装器 C# 双实现同步 | 交接手册 §7.1、round3 评审 −3 | ✅ 客户端已加上限/大小写折叠/设备名校验（`test_pluginpackage.cpp` 84 项含 testInputLimits/testCaseInsensitiveDuplicate/testWindowsNameRules）；安装器 C# 与 xprpack 有独立上限；**仍缺跨实现自动化互测**（见下行） |
 | 双实现互操作测试 | `xprpack.cjs` 与 `OfficialPluginsSetup.cs` 对格式/加密密钥各写一份，无自动化互测 | 交接手册 §7.2 | ⚠️ 部分：已做手工/一次性互操作验证（Node xprpack 生成的签名加密包 → C# 安装器 `/verify`、`/import=` → C++ 客户端验签/解密），**仓内自动化互测用例仍缺** |
-| 客户端进程 e2e 进 CI | 真进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 | ⚠️ 未做：桌面环境（danger-full-access）下曾实测 `kernel-process` 10/10、`e2e-proc` 15/15；受限沙盒会自动跳过；**尚无 CI** |
+| 客户端进程 e2e 进 CI | 真进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 | ⚠️ **仍无 CI**：2026-12-21 在可 spawn 环境实测 hub 全量 221/221（含进程外 `kernel-process`、`limits` 真进程超限熔断 3/3）、客户端 `[rpc]` 64/0、`[e2e-proc]` 29/0（含权限审计→诊断包端到端）；受限沙盒仍自动跳过 |
 | `Kernel.cpp` 拆分 | 约 880 行，超自定 600 行红线；把扫描/信任/管道调用表/ping 拆出 | round3 评审 −2 | ⚠️ 部分：已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但 `Kernel.cpp` 仍约 **1074 行**（> 600 红线） |
 | 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 | ✅ 已修（`f7f03a0`：重启竞态、取消回调、Job 前置绑定 `CREATE_SUSPENDED` → 绑定 → 恢复） |
 | 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；`manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 | ✅ 已改为目录内容指纹（`556e99c`/`f7f03a0`）；清单/内容变化时默认不勾选授权 |
