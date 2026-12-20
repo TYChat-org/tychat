@@ -100,6 +100,7 @@
 
 ### 4.4 进程外插件资源配额
 - 服务端进程外插件目前无内存/CPU/进程树限制；参照客户端 Job Object 做资源上限、超限终止与熔断。
+- 进度（2026-12-20）：部分完成——服务端清单 `runtime.limits`（memoryMb 默认 1024 / maxOutputBytes 默认 32 MiB / maxLifetimeMs / maxTrips 默认 3 / tripWindowMs 默认 5 分钟 / memoryPollMs 默认 2000）；ProcessHost 输出总量+最长存活+内存轮询（Windows tasklist / Linux /proc）超限即终止进程树（Windows taskkill /T /F），limitTripped → 内核按窗口计数熔断（`isCircuitBroken` / `resetCircuit`，熔断后 activate 被拒）；测试 `hub/test/limits.test.js`（解析/清单/真进程超限→熔断；当前沙盒不能 spawn 时跳过）。**未做**：CPU 时间硬配额、原生 Job Object/进程数上限（hub 零 npm 依赖、纯 Node 无原生绑定）；内存轮询是软限额（主进程、不含子进程树）。
 
 ## 5. 前置技术债（不是功能，但建议先做）
 
