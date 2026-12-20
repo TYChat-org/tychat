@@ -90,6 +90,7 @@
 ### 4.1 交互式消息卡片
 - 插件发送带按钮/表单的消息（审批、投票、确认、快捷回复），需要扩展网络协议消息 kind、Hub 存储与客户端渲染，并与 `HostUiAction`/`HostPanelPull` 打通双向交互。
 - 风险最高、价值也高：建议等 v2 契约窗口，先做只读卡片（无按钮）验证渲染管线。
+- 进度（2026-12-20）：**只读卡片（无按钮/表单）最小闭环已做**——消息 `body.card`（`{title, body, fields[{label,value}]}`）协议（plugin-api §5）；服务端插件 `host.send(channelId, text, { card })`（hub `systemMessage` 写入 body.card，process SDK 透传，sendTo/broadcast body 原样保留）；客户端 `Message::card` + `MessageModel::CardRole` + 文本卡片块渲染（`┌─`/`│`，按上限截断）；测试 hub 66/66、client `[card]` 通过。**未做**：消息 kind 扩展/按钮/表单/卡片交互（v2）、卡片专属绘制样式。
 
 ### 4.2 消息渲染/右键动作扩展
 - 插件给消息加角标、折叠块、链接预览，或注册消息右键动作；在 Outbound 改写之外提供结构化扩展点。
