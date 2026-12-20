@@ -93,6 +93,7 @@
 
 ### 4.2 消息渲染/右键动作扩展
 - 插件给消息加角标、折叠块、链接预览，或注册消息右键动作；在 Outbound 改写之外提供结构化扩展点。
+- 进度（2026-12-20）：**消息右键动作**已实现（protocol `contributes.messageActions` + `HostMessageAction`；客户端 `Manifest::messageActions`/`Kernel::messageActions()/invokeMessageAction()`、`MainWindow` 消息右键菜单、返回 `{text}` 当普通消息发送；测试 `test_plugin.cpp::testMessageActions`，客户端全量 0 失败）。角标/折叠块/链接预览等结构化渲染扩展点仍待做（需要消息级渲染数据契约，建议与 §4.1 一起设计）。
 
 ### 4.3 服务端调度 + 审计落盘 + 诊断包
 - `host.schedule` 定时任务（替代插件自建 timer）；审计从 200 条内存环改为落盘/轮转 + `audit` 查询命令；客户端记录成功权限调用；一键导出诊断包（清单/哈希/日志/事件追踪/资源峰值）。
