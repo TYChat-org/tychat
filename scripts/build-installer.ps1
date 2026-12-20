@@ -30,19 +30,17 @@ $ProgressPreference    = 'SilentlyContinue'
 $Root = Split-Path -Parent $PSScriptRoot
 
 # 框架依赖多文件发布（无 NuGet 源时无法拉 .NET 10 runtime pack / ILLink.Tasks，故不启用自包含单文件）：
-# 把 publish 目录里的文件复制到目标目录；apphost 内嵌的程序集名不变，但宿主按 exe 文件名查找
-# <exe>.runtimeconfig.json / <exe>.deps.json，所以这两个文件按目标 exe 名重命名一份。
+# 把 publish 目录里的文件复制到目标目录。apphost 按内嵌的程序集名（=$assemblyName）找
+# <assemblyName>.runtimeconfig.json / .deps.json / .dll，所以它们必须保留原名；
+# 只有 exe 本身换成 $outExe 的文件名（apphost 改名不影响它找哪个 dll）。
 function Copy-PublishDir([string]$pubDir, [string]$assemblyName, [string]$outExe) {
     $outDir = Split-Path -Parent $outExe
     if (-not $outDir) { $outDir = '.' }
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-    $base = [IO.Path]::GetFileNameWithoutExtension($outExe)
     $exeName = [IO.Path]::GetFileName($outExe)
     Get-ChildItem -LiteralPath $pubDir -File | ForEach-Object {
         $name = $_.Name
         if ($name -ieq ($assemblyName + '.exe')) { $name = $exeName }
-        elseif ($name -ieq ($assemblyName + '.runtimeconfig.json')) { $name = $base + '.runtimeconfig.json' }
-        elseif ($name -ieq ($assemblyName + '.deps.json')) { $name = $base + '.deps.json' }
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $outDir $name) -Force
     }
 }
