@@ -119,6 +119,7 @@
 | `TYCHAT_XPR=0` 回退开关 | 评审建议保留一个版本的无插件回退路径 | round3 评审、client docs | ✅ 2026-12-21 已实现：`PluginManager` 读 `TYCHAT_XPR=0` → `isDisabled()`，`scan/scanAsync/setDevDirs` 跳过，不加载任何插件 |
 | `ChatComposerToolbar` 槽位渲染 | 协议已声明槽位但主程序未消费 | handover §7.1、协议 §3 槽位表 | ✅ 2026-12-21 已实现：`slotItems("ChatComposerToolbar")` → 输入框工具条原生按钮；点击 `invokeUiAction`（insertText 插入输入框）；服务菜单只消费 MenuServices 槽位 |
 | 折叠块/链接预览可点击 | `decor.fold` 只读文本、`linkPreview` 不可点 | protocol §5、client docs | ✅ 2026-12-21 已实现：`MessageModel` `FoldExpandedRole`/`toggleFold`（按消息 id 记忆）；delegate 按状态渲染 `▸/▾`；点击消息折叠块切换、无折叠时 `linkPreview` 打开 http/https（其它协议忽略）；优先级 卡片交互 > 折叠 > 链接 |
+| 卡片就地状态更新/回填 | 已处理的动作不禁用、结果不回填 | protocol §5、client docs | ✅ 2026-12-21 已实现（本地）：`MessageModel` `CardDoneRole`/`markCardActionDone`（按消息 id 内存记忆）；点击弹窗过滤已完成动作/已提交表单；卡片块回填 `[✓ label]`/`（✓ 已提交）`；不持久化、不跨端 |
 
 ## 6. 建议迭代顺序
 
