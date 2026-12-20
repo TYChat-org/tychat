@@ -115,6 +115,8 @@
 | 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 | ✅ 已修（`f7f03a0`：重启竞态、取消回调、Job 前置绑定 `CREATE_SUSPENDED` → 绑定 → 恢复） |
 | 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；`manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 | ✅ 已改为目录内容指纹（`556e99c`/`f7f03a0`）；清单/内容变化时默认不勾选授权 |
 | 文档同步 | 服务端 `§8` S3 状态、`trust files` 旧 id；客户端 `plugin-kernel-v1.md` 旧段落 | 交接手册 §7.2 | ✅ 2026-12-21 已同步（本文件、handover §7、round3 评审、hub/client/sdk docs 加了修复标注与实际状态） |
+| 客户端管道超时计数/熔断 | 连续超时插件应被熔断，避免反复占用管道预算 | protocol `plugin-api.md` §1.5 表、client `Pipeline.h` | ✅ 2026-12-21 已实现：`PipelineService` 连续超时 3 次 → 熔断 30 s（期间跳过、到期自动恢复；成功回包清零；`setTimeoutCircuit/isCircuitOpen/timeoutCount`）；测试 `test_circuit.cpp` |
+| `TYCHAT_XPR=0` 回退开关 | 评审建议保留一个版本的无插件回退路径 | round3 评审、client docs | ✅ 2026-12-21 已实现：`PluginManager` 读 `TYCHAT_XPR=0` → `isDisabled()`，`scan/scanAsync/setDevDirs` 跳过，不加载任何插件 |
 
 ## 6. 建议迭代顺序
 

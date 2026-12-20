@@ -34,7 +34,7 @@
 ## 剩余扣分（扣 17 分，总分 83）
 
 > **后续修复核对（2026-12-21，本节为历史评审存档，以下为按当前代码核对的结果）**：
-> - −4「v1 冻结契约仍有未实现项」：事件 14 个**全部已发布**（`AppReady` 粘性、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged` 等，见 protocol 事件表）；`HostPanelPull`/`HostUiAction` 已派发；`via` 已跨端落库；`requires.plugins` 已强制（启动前置+级联停用）。**仍未做**：管道超时计数/熔断。
+> - −4「v1 冻结契约仍有未实现项」：事件 14 个**全部已发布**（`AppReady` 粘性、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged` 等，见 protocol 事件表）；`HostPanelPull`/`HostUiAction` 已派发；`via` 已跨端落库；`requires.plugins` 已强制（启动前置+级联停用）；**管道超时计数/熔断已实现（2026-12-21：连续 3 次超时 → 熔断 30 s，到期自动恢复）**；`TYCHAT_XPR=0` 插件总开关已实现（2026-12-21）。
 > - −3 解析健壮性：客户端 `PluginPackage` 已加 `payloadSize`/`archiveSize`/`fileCount` 上限、解压大小校验、大小写折叠去重、Windows 设备名校验；覆盖安装先备份 `.backups` + 停止运行中插件；已加 Ed25519 验签（`XrEd25519.cs` / `Ed25519.cpp` / xprpack `--sign/--verify`）。**仍缺仓内跨实现自动化互测**（已做手工互操作验证）。
 > - −2 授权默认值陷阱：已改为内容变化时默认不勾选（`PluginTrust.cpp` `changed→default unchecked`）。
 > - −2 官方 Hub 接入浅：**仍存在**（`client/tools/backend.cpp` RPC 模式忽略 `HostEvent`/`HostWelcome`、未调用 HostApi、未声明权限、默认随机邀请码只写日志）。
