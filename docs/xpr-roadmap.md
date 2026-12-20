@@ -120,7 +120,7 @@
 | `ChatComposerToolbar` 槽位渲染 | 协议已声明槽位但主程序未消费 | handover §7.1、协议 §3 槽位表 | ✅ 2026-12-21 已实现：`slotItems("ChatComposerToolbar")` → 输入框工具条原生按钮；点击 `invokeUiAction`（insertText 插入输入框）；服务菜单只消费 MenuServices 槽位 |
 | 折叠块/链接预览可点击 | `decor.fold` 只读文本、`linkPreview` 不可点 | protocol §5、client docs | ✅ 2026-12-21 已实现：`MessageModel` `FoldExpandedRole`/`toggleFold`（按消息 id 记忆）；delegate 按状态渲染 `▸/▾`；点击消息折叠块切换、无折叠时 `linkPreview` 打开 http/https（其它协议忽略）；优先级 卡片交互 > 折叠 > 链接 |
 | 卡片就地状态更新/回填 | 已处理的动作不禁用、结果不回填 | protocol §5、client docs | ✅ 2026-12-21 已实现（本地）：`MessageModel` `CardDoneRole`/`markCardActionDone`（按消息 id 内存记忆）；点击弹窗过滤已完成动作/已提交表单；卡片块回填 `[✓ label]`/`（✓ 已提交）`；不持久化、不跨端 |
-| 交互卡片发送方 | 客户端插件/普通用户不能发；`sendTo/broadcast` 需自填 `card.plugin` | protocol §5、client docs | ⚠️ 部分（2026-12-21）：客户端插件 `ChatSendAsUser` 可带 `card`（内核强制 `card.plugin=发送插件`）；Hub 保留 `body.card`（≤16 KiB）；`host.sendTo/broadcast` 自动补 `card.plugin`；**未做**：普通用户创作卡片 UI（仍只能由插件发起）；其它端点的客户端插件卡片交互（需本机装有该插件） |
+| 交互卡片发送方 | 客户端插件/普通用户不能发；`sendTo/broadcast` 需自填 `card.plugin` | protocol §5、client docs | ✅ 2026-12-21：客户端插件 `ChatSendAsUser` 可带 `card`（内核强制 `card.plugin=发送插件`）；Hub 保留 `body.card`（≤16 KiB）；`host.sendTo/broadcast` 自动补 `card.plugin`；**普通用户**输入区「卡片」按钮可发只读卡片（title + ≤3 字段，无按钮/表单）；交互卡片（按钮/表单）仍由插件发起；客户端插件发出的卡片只在装有该插件的端可交互（其它端提示插件未运行/未响应） |
 
 ## 6. 建议迭代顺序
 
