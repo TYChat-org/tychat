@@ -221,6 +221,13 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 
 ## 7. 已知未完成与评审遗留（排期参考）
 
+> **2026-12-21 状态更新（按当前代码核对；下文为 2026-12-17/18 的历史记录，是否已修以本条为准）**：
+> - §7.1 已修：`HostUiAction`/`HostPanelPull` 已派发；`via` 已跨端（Hub 落库+回显）；`requires.plugins` 已强制（启动前置检查+级联停用）；`manifestHash` 已改目录内容指纹（内容变更默认不重新授予权限）；`restart→stop` 竞态 / `cancelAll` 回调 / Job Object 前置绑定已修（`f7f03a0`）；`Kernel.cpp` 已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但**仍约 1074 行（超 600 红线）→ 仍存在**；14 个事件已全部发布、`.xprplugin` 解析已加上限/大小写/设备名校验、已有签名+加密+双端验签。
+> - §7.1 仍存在：客户端真进程 e2e 仍依赖桌面/CI（受限沙盒自动跳过，无 CI）；官方 Hub 插件（`TYChat-backend`）接入浅（RPC 模式忽略 `HostEvent`/`HostWelcome`、未调 HostApi、未声明权限）；槽位未全部接入渲染（`ChatComposerToolbar` 只声明未消费）；`TYCHAT_XPR=0` 回退开关未实现；`dist` 样本测试依赖 `TYCHAT_DIST_DIR`。
+> - §7.2 已修：越权审计已落盘/轮转 + `audit` 命令（`kernel/audit-log.js`）；`host.sendTo`/`broadcast`/`store.appendMessage`/`ensureTable`/`http.route/port/token` 已实现；进程外资源边界已做**部分**（`runtime.limits`：输出总量/最长存活/内存轮询 → 超限终止+熔断；**仍缺** CPU 硬配额、原生 Job Object/进程数上限、macOS 内存轮询）；`provide` 进程外仍不支持（设计限制）；`trust files` 旧 id 已改 `FileTransferServerTool`。
+> - §7.2 仍存在：事件未转发到 Hub 插件子进程（backend 忽略 `HostEvent`）；安装器 C# 与 xprpack 无自动化互测（手工验证已做）。
+> - §7.3 仍存在：子仓 CI/分支保护未配置；`build-all.ps1` 等发布链未端到端跑通（.NET 10 迁移后 `build-installer.ps1` 各模式已本地跑通，完整 build-all 未跑）。
+
 ### 7.1 客户端 XPR
 > 2026-12-17 维护者已补齐：14 个事件全部发布（`AppReady` 粘性）、`Inbound` 管道接入、`.xprplugin` 解析加固。以下为剩余项。
 - **`HostUiAction`、`HostPanelPull` 尚未实现派发**（方法已在契约表里声明）。
@@ -235,10 +242,10 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 - 槽位部分未接渲染（如 `ChatComposerToolbar`）；改 UI 槽位前先 grep 渲染点。
 
 ### 7.2 服务端 XPR-Server
-- **审计未落盘**：当前 200 条内存环 + `audit` 事件 + 日志；评审建议落盘。
+- **审计落盘**：✅ 已实现（2026-12-20：`<dataDir>/audit/audit.jsonl` 轮转 + `audit` 命令；历史原文：「当前 200 条内存环 + `audit` 事件 + 日志；评审建议落盘」）。
 - **进程外插件资源边界**：无资源配额/进程树限制；`_sdk` 进程插件只声明能力、不注册实现（`provide` 在进程插件中不可用）；越权与权限在进程内是声明+审计。
-- **HostApi 规划未实现**：`host.onReady/onShutdown`（用 `ServerReady`/`ServerStopping` 事件替代）、`host.sendTo`、`host.broadcast`、`host.store.appendMessage`/`ensureTable`、`host.http.route`/`host.http.port`（见 `docs/server-plugin-kernel.md §11` 的 🧭 项）。
-- **事件未转发到 Hub 插件子进程**（backend 忽略 `HostEvent`）；`via` 未落库。
+- **HostApi 规划**：✅ 大部分已实现——`host.sendTo`/`broadcast`/`store.appendMessage`/`ensureTable`/`http.route/port/token`；`onReady/onShutdown` 仍用 `ServerReady`/`ServerStopping` 事件替代。
+- **事件未转发到 Hub 插件子进程**（backend 忽略 `HostEvent`）→ ⚠️ **仍存在**；`via` 已落库（2026-12-19 已实现）。
 - 服务端文档有旧名残留：`trust files` 示例中的 `files` 旧 id 应为 `FileTransferServerTool`（改名后未全面更新）；`§13` 仍称 files。
 - 安装器 C# 与 SDK `xprpack.cjs` 对 `.xprplugin`/加密密钥是双实现，无自动化互操作测试（格式变更必须两边同步并人工/CI 验证）。
 

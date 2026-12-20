@@ -33,6 +33,14 @@
 
 ## 剩余扣分（扣 17 分，总分 83）
 
+> **后续修复核对（2026-12-21，本节为历史评审存档，以下为按当前代码核对的结果）**：
+> - −4「v1 冻结契约仍有未实现项」：事件 14 个**全部已发布**（`AppReady` 粘性、`ConvOpened`、`ChatMessageAcked`、`FileUploaded`、`ThemeChanged` 等，见 protocol 事件表）；`HostPanelPull`/`HostUiAction` 已派发；`via` 已跨端落库；`requires.plugins` 已强制（启动前置+级联停用）。**仍未做**：管道超时计数/熔断。
+> - −3 解析健壮性：客户端 `PluginPackage` 已加 `payloadSize`/`archiveSize`/`fileCount` 上限、解压大小校验、大小写折叠去重、Windows 设备名校验；覆盖安装先备份 `.backups` + 停止运行中插件；已加 Ed25519 验签（`XrEd25519.cs` / `Ed25519.cpp` / xprpack `--sign/--verify`）。**仍缺仓内跨实现自动化互测**（已做手工互操作验证）。
+> - −2 授权默认值陷阱：已改为内容变化时默认不勾选（`PluginTrust.cpp` `changed→default unchecked`）。
+> - −2 官方 Hub 接入浅：**仍存在**（`client/tools/backend.cpp` RPC 模式忽略 `HostEvent`/`HostWelcome`、未调用 HostApi、未声明权限、默认随机邀请码只写日志）。
+> - −2 Kernel 体积：已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但 `Kernel.cpp` 仍约 **1074 行**（> 600 红线）→ **部分缓解，仍存在**。
+> - −1 Job Object 细节：`CREATE_SUSPENDED` 前置绑定 Job 已修；**仍缺 CPU 限额**（客户端 Job 只有内存/进程数上限）。
+
 | 扣分 | 问题 | 证据 |
 |---|---|---|
 | **−4** | **v1 冻结契约仍有未实现项**：13 个事件中仍有 5 个从未发布（`app.ready`、`conv.opened`、`chat.message.acked`、`file.uploaded`、`theme.changed`）；`host.panel.pull` / `host.ui.action` 未实现；`via` 跨端与 Hub 落库未实现；`requires.plugins` 延迟启动未实现；管道无超时计数/熔断。文档都已标 ❌/未实现——诚实了，但「v1 已冻结」的产品仍缺近三分之一的事件面和若干能力 | [plugin-api.md:98](plugin-api.md#L98-L99)、[plugin-api.md:122](plugin-api.md#L122-L138)、[plugin-kernel-v1.md:170](plugin-kernel-v1.md#L170)、[Kernel.cpp:694](../client/src/xpr/Kernel.cpp#L694-L733) |

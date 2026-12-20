@@ -8,7 +8,7 @@
 ## 0. 原则
 
 1. **先补全已声明能力，再加新能力**：契约里已有名字、文档标了 ❌/未实现的部分优先；它们改动可控、测试好补。
-2. **v1 内只做兼容新增**（新方法/事件/权限/字段），不改旧名；破坏性变更（签名格式、交互式消息卡片、协议字段扩展）等 v2 窗口一起做。
+2. **v1 内只做兼容新增**（新方法/事件/权限/字段），不改旧名；破坏性变更（改名、删除、改语义）等 v2 窗口一起做。签名格式、只读/交互式消息卡片、渲染装饰等已用 v1 兼容新增字段实现（2026-12-20/21），不再等 v2。
 3. **契约唯一事实源是 `tychat-protocol`**：改动按 [handover-xpr.md §5.2](handover-xpr.md) 的顺序走 `protocol → client/hub → sdk/plugins → 伞仓指针`，并跑全套测试。
 4. **功能越多，解析器与回归门禁越要先稳**：`.xprplugin` 输入上限、C# 安装器与 `xprpack.cjs` 互操作测试、进程 e2e 进 CI，是生态功能的入场券。
 
@@ -106,15 +106,15 @@
 
 ## 5. 前置技术债（不是功能，但建议先做）
 
-| 项 | 说明 | 来源 |
+| 项 | 说明 | 来源 | 当前状态（2026-12-21 核对） |
 |---|---|---|
-| `.xprplugin` 解析健壮性 | `archiveSize`/`payloadSize`/`fileCount`/解压总量无上限；大小写折叠去重、Windows 保留设备名未校验；客户端 `PluginPackage` 与安装器 C# 双实现需同步 | 交接手册 §7.1、round3 评审 −3 |
-| 双实现互操作测试 | `xprpack.cjs` 与 `OfficialPluginsSetup.cs` 对格式/加密密钥各写一份，无自动化互测 | 交接手册 §7.2 |
-| 客户端进程 e2e 进 CI | 3 个进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 |
-| `Kernel.cpp` 拆分 | 约 880 行，超自定 600 行红线；把扫描/信任/管道调用表/ping 拆出 | round3 评审 −2 |
-| 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 |
-| 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；客户端 `manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 |
-| 文档同步 | 服务端 `§8` S3 状态、`trust files` 旧 id；客户端 `plugin-kernel-v1.md` 旧段落（“不能逐条勾选”“同一时刻只允许一条消息在管道里”） | 交接手册 §7.2 |
+| `.xprplugin` 解析健壮性 | `archiveSize`/`payloadSize`/`fileCount`/解压总量上限；大小写折叠去重、Windows 保留设备名；客户端 `PluginPackage` 与安装器 C# 双实现同步 | 交接手册 §7.1、round3 评审 −3 | ✅ 客户端已加上限/大小写折叠/设备名校验（`test_pluginpackage.cpp` 84 项含 testInputLimits/testCaseInsensitiveDuplicate/testWindowsNameRules）；安装器 C# 与 xprpack 有独立上限；**仍缺跨实现自动化互测**（见下行） |
+| 双实现互操作测试 | `xprpack.cjs` 与 `OfficialPluginsSetup.cs` 对格式/加密密钥各写一份，无自动化互测 | 交接手册 §7.2 | ⚠️ 部分：已做手工/一次性互操作验证（Node xprpack 生成的签名加密包 → C# 安装器 `/verify`、`/import=` → C++ 客户端验签/解密），**仓内自动化互测用例仍缺** |
+| 客户端进程 e2e 进 CI | 真进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 | ⚠️ 未做：桌面环境（danger-full-access）下曾实测 `kernel-process` 10/10、`e2e-proc` 15/15；受限沙盒会自动跳过；**尚无 CI** |
+| `Kernel.cpp` 拆分 | 约 880 行，超自定 600 行红线；把扫描/信任/管道调用表/ping 拆出 | round3 评审 −2 | ⚠️ 部分：已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但 `Kernel.cpp` 仍约 **1074 行**（> 600 红线） |
+| 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 | ✅ 已修（`f7f03a0`：重启竞态、取消回调、Job 前置绑定 `CREATE_SUSPENDED` → 绑定 → 恢复） |
+| 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；`manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 | ✅ 已改为目录内容指纹（`556e99c`/`f7f03a0`）；清单/内容变化时默认不勾选授权 |
+| 文档同步 | 服务端 `§8` S3 状态、`trust files` 旧 id；客户端 `plugin-kernel-v1.md` 旧段落 | 交接手册 §7.2 | ✅ 2026-12-21 已同步（本文件、handover §7、round3 评审、hub/client/sdk docs 加了修复标注与实际状态） |
 
 ## 6. 建议迭代顺序
 
@@ -130,4 +130,4 @@
 - 公网插件市场：项目定位是内网/离线，先做内网源与离线导入。
 - WASM/重沙箱运行时：成本高，v1 信任模型仍是“用户逐项授权 + 进程级资源上限”。
 - 全量热重载（生产模式）：开发者模式只做“改代码自动重启”，生产安装仍提示重启主程序。
-- v1 内破坏性契约改动：签名格式、交互式消息卡片、协议字段扩展等留到 v2 一起定。
+- 留给 v2 的：主题贡献（`contributes.themes` + `ThemeChanged`，当前主题仍写死三套）、文件传输客户端外移（`FileClient` 仍内置）、以及破坏性改名/删除；签名格式、消息卡片（只读+交互）、渲染装饰已用 v1 兼容新增落地，不再等 v2。
