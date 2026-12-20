@@ -97,7 +97,7 @@
 
 ### 4.3 服务端调度 + 审计落盘 + 诊断包
 - `host.schedule` 定时任务（替代插件自建 timer）；审计从 200 条内存环改为落盘/轮转 + `audit` 查询命令；客户端记录成功权限调用；一键导出诊断包（清单/哈希/日志/事件追踪/资源峰值）。
-- 进度（2026-12-20）：`host.schedule` 已实现（protocol `HostSchedule`/`HostUnschedule`/`HostScheduleTick`；hub 内核进程内/进程外，每插件上限 32、intervalMs 1000..86400000、once、停用自动清理；服务端 SDK `host.schedule`/`host.unschedule`；hub 测试 16/16）。**审计落盘/轮转 + `audit` 查询命令已实现**（`<dataDir>/audit/audit.jsonl`，1 MiB/3 个历史轮转；`kernel.auditQuery(filter)`；管理控制台 `audit [N]`；测试 88/88）。客户端权限审计（AuditLog，成功/被拒的受权限调用，内存 500 条）与一键诊断包导出（store ZIP：manifest.json/audit.json/resources.json/trace.txt/logs/）已实现（client 测试 28 项）；客户端审计未落盘，行情的真进程「成功权限调用→审计」端到端待真机复跑。
+- 进度（2026-12-20）：`host.schedule` 已实现（protocol `HostSchedule`/`HostUnschedule`/`HostScheduleTick`；hub 内核进程内/进程外，每插件上限 32、intervalMs 1000..86400000、once、停用自动清理；服务端 SDK `host.schedule`/`host.unschedule`；hub 测试 16/16）。**审计落盘/轮转 + `audit` 查询命令已实现**（`<dataDir>/audit/audit.jsonl`，1 MiB/3 个历史轮转；`kernel.auditQuery(filter)`；管理控制台 `audit [N]`；测试 88/88）。客户端权限审计（AuditLog，成功/被拒的受权限调用，内存 500 条）与一键诊断包导出（store ZIP：manifest.json/audit.json/resources.json/trace.txt/logs/）已实现（client 测试 28 项）。**客户端审计已落盘**（`AppDataLocation/audit.jsonl`，1 MiB 轮转、保留 .1/.2、启动读回历史，诊断包 audit.json 含上一会话历史）；启用 `--plugin-trace` 时的真进程「成功权限调用→审计」端到端仍待真机复跑。
 
 ### 4.4 进程外插件资源配额
 - 服务端进程外插件目前无内存/CPU/进程树限制；参照客户端 Job Object 做资源上限、超限终止与熔断。
