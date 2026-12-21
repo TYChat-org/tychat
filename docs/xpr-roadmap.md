@@ -119,6 +119,7 @@
 | `TYCHAT_XPR=0` 回退开关 | 评审建议保留一个版本的无插件回退路径 | round3 评审、client docs | ✅ 2026-12-21 已实现：`PluginManager` 读 `TYCHAT_XPR=0` → `isDisabled()`，`scan/scanAsync/setDevDirs` 跳过，不加载任何插件 |
 | `ChatComposerToolbar` 槽位渲染 | 协议已声明槽位但主程序未消费 | handover §7.1、协议 §3 槽位表 | ✅ 2026-12-21 已实现：`slotItems("ChatComposerToolbar")` → 输入框工具条原生按钮；点击 `invokeUiAction`（insertText 插入输入框）；服务菜单只消费 MenuServices 槽位 |
 | 官方 Hub 插件接入 | RPC 模式忽略 HostEvent/HostWelcome、未调 HostApi、未声明权限、随机邀请码只写日志 | handover §7.1 | ✅ 2026-12-21：`scripts/package.ps1` 清单加 `permissions:["Notify"]`、`subscriptions:["AppReady"]`；`client/tools/backend.cpp` RPC 模式处理 `HostWelcome`、`HostEvent(AppReady)` → `HostNotify`（端口/邀请码）、`HostLog` 上报启动状态，仍回 `HostPing`/`HostPipelineInvoke`/未知 `-32601`；Python 驱动真实 exe 验证 8/8 |
+| 主题贡献（v2 themes） | `contributes.themes` 与 `ThemeChanged` 扩展曾延期到 v2（主题写死三套） | client docs / 协议 §6.7 | ✅ 2026-12-21 已实现：清单 `theme.themes[]`（id/name/base/colors 19 字段，#rrggbb；≤8）；`Manifest::parseThemes` + `PluginInfo::themes`；`Theme` 插件主题列表/选择/持久化（`ui/themeKey`）/回退默认；`MainWindow`「主题」菜单 + `ThemeChanged` payload 增加 `theme`；测试 `testThemes` + `test_theme` |
 | 折叠块/链接预览可点击 | `decor.fold` 只读文本、`linkPreview` 不可点 | protocol §5、client docs | ✅ 2026-12-21 已实现：`MessageModel` `FoldExpandedRole`/`toggleFold`（按消息 id 记忆）；delegate 按状态渲染 `▸/▾`；点击消息折叠块切换、无折叠时 `linkPreview` 打开 http/https（其它协议忽略）；优先级 卡片交互 > 折叠 > 链接 |
 | 卡片就地状态更新/回填 | 已处理的动作不禁用、结果不回填 | protocol §5、client docs | ✅ 2026-12-21 已实现（本地）：`MessageModel` `CardDoneRole`/`markCardActionDone`（按消息 id 内存记忆）；点击弹窗过滤已完成动作/已提交表单；卡片块回填 `[✓ label]`/`（✓ 已提交）`；不持久化、不跨端 |
 | 交互卡片发送方 | 客户端插件/普通用户不能发；`sendTo/broadcast` 需自填 `card.plugin` | protocol §5、client docs | ✅ 2026-12-21：客户端插件 `ChatSendAsUser` 可带 `card`（内核强制 `card.plugin=发送插件`）；Hub 保留 `body.card`（≤16 KiB）；`host.sendTo/broadcast` 自动补 `card.plugin`；**普通用户**输入区「卡片」按钮可发只读卡片（title + ≤3 字段，无按钮/表单）；交互卡片（按钮/表单）仍由插件发起；客户端插件发出的卡片只在装有该插件的端可交互（其它端提示插件未运行/未响应） |
@@ -137,4 +138,4 @@
 - 公网插件市场：项目定位是内网/离线，先做内网源与离线导入。
 - WASM/重沙箱运行时：成本高，v1 信任模型仍是“用户逐项授权 + 进程级资源上限”。
 - 全量热重载（生产模式）：开发者模式只做“改代码自动重启”，生产安装仍提示重启主程序。
-- 留给 v2 的：主题贡献（`contributes.themes` + `ThemeChanged`，当前主题仍写死三套）、文件传输客户端外移（`FileClient` 仍内置）、以及破坏性改名/删除；签名格式、消息卡片（只读+交互）、渲染装饰已用 v1 兼容新增落地，不再等 v2。
+- 留给 v2 的：文件传输客户端外移（`FileClient` 仍内置）以及破坏性改名/删除；签名格式、消息卡片（只读+交互）、渲染装饰、主题贡献（`contributes.themes`）已用 v1 兼容新增落地，不再等 v2。
