@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Node（契约 / hub / sdk / 插件）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: protocol 契约检查
+        working-directory: protocol
+        run: node scripts/check-contract.mjs
+      - name: hub 全量测试（含真进程插件 / 资源配额 / host.schedule）
+        working-directory: hub
+        run: node --test --test-isolation=none "test/*.test.js"
+      - name: SDK 自测
+        run: node sdk/selftest.cjs
+      - name: SDK node --test（xpr-sim / xprpack 签名）
+        run: node --test sdk/xpr-sim.test.cjs sdk/xprpack-sign.test.cjs
+      - name: file-transfer 客户端插件测试
+        working-directory: plugins/file-transfer/client
+        run: node --test test.cjs
+
+  client:
+    name: 客户端（Qt 6.8.3 MinGW）构建 + 全量测试
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 安装 Qt 6.8.3 (win64_mingw) 与 MinGW 13.1.0
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_mingw'
+          tools: 'tools_mingw1310'
+          cache: true
+      - name: 构建测试程序
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File client/scripts/build-client.ps1 -Test -QtDir "$env:QT_ROOT_DIR" -MingwDir 'C:\Qt\Tools\mingw1310_64'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: 运行客户端全量测试（offscreen，含真进程 e2e）
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:QT_ROOT_DIR\bin;C:\Qt\Tools\mingw1310_64\bin;$env:PATH"
+          $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QT_QPA_FONTDIR = 'C:\Windows\Fonts'
+          & .\client\build\client\bin\tychat-tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
