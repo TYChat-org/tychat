@@ -19,7 +19,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: protocol 契约检查
         working-directory: protocol
         run: node scripts/check-contract.mjs
@@ -43,7 +43,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: 安装 Qt 6.8.3 (win64_mingw) 与 MinGW 13.1.0
         uses: jurplel/install-qt-action@v4
         with:
@@ -54,12 +54,12 @@ jobs:
       - name: 构建测试程序
         shell: pwsh
         run: |
-          pwsh -NoProfile -File client/scripts/build-client.ps1 -Test -QtDir "$env:QT_ROOT_DIR" -MingwDir 'C:\Qt\Tools\mingw1310_64'
+          pwsh -NoProfile -File client/scripts/build-client.ps1 -Test -QtDir "$env:QT_ROOT_DIR" -MingwDir "$env:IQTA_TOOLS\mingw1310_64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 运行客户端全量测试（offscreen，含真进程 e2e）
         shell: pwsh
         run: |
-          $env:PATH = "$env:QT_ROOT_DIR\bin;C:\Qt\Tools\mingw1310_64\bin;$env:PATH"
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
           $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
           $env:QT_QPA_PLATFORM = 'offscreen'
           $env:QT_QPA_FONTDIR = 'C:\Windows\Fonts'
