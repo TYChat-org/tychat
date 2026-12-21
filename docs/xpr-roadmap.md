@@ -102,7 +102,7 @@
 
 ### 4.4 进程外插件资源配额
 - 服务端进程外插件目前无内存/CPU/进程树限制；参照客户端 Job Object 做资源上限、超限终止与熔断。
-- 进度（2026-12-20）：部分完成——服务端清单 `runtime.limits`（memoryMb 默认 1024 / maxOutputBytes 默认 32 MiB / maxLifetimeMs / maxTrips 默认 3 / tripWindowMs 默认 5 分钟 / memoryPollMs 默认 2000）；ProcessHost 输出总量+最长存活+内存轮询（Windows tasklist / Linux /proc）超限即终止进程树（Windows taskkill /T /F），limitTripped → 内核按窗口计数熔断（`isCircuitBroken` / `resetCircuit`，熔断后 activate 被拒）；测试 `hub/test/limits.test.js`（解析/清单/真进程超限→熔断；当前沙盒不能 spawn 时跳过；**2026-12-21 在可 spawn 环境实跑 3/3 通过**）。**未做**：CPU 时间硬配额、原生 Job Object/进程数上限（hub 零 npm 依赖、纯 Node 无原生绑定）；内存轮询是软限额（主进程、不含子进程树）。
+- 进度（2026-12-20）：部分完成——服务端清单 `runtime.limits`（memoryMb 默认 1024 / maxOutputBytes 默认 32 MiB / maxLifetimeMs / maxTrips 默认 3 / tripWindowMs 默认 5 分钟 / memoryPollMs 默认 2000）；ProcessHost 输出总量+最长存活+内存轮询（Windows tasklist / Linux /proc）超限即终止进程树（Windows taskkill /T /F），limitTripped → 内核按窗口计数熔断（`isCircuitBroken` / `resetCircuit`，熔断后 activate 被拒）；测试 `hub/test/limits.test.js`（解析/清单/真进程超限→熔断；当前沙盒不能 spawn 时跳过；**2026-12-21 在可 spawn 环境实跑 3/3 通过**）。**明确不做（平台限制，见 §7）**：CPU 时间硬配额、原生 Job Object/进程数上限（hub 零 npm 依赖、纯 Node 无原生绑定）；内存轮询是软限额（主进程、不含子进程树）。
 
 ## 5. 前置技术债（不是功能，但建议先做）
 
@@ -123,6 +123,7 @@
 | 折叠块/链接预览可点击 | `decor.fold` 只读文本、`linkPreview` 不可点 | protocol §5、client docs | ✅ 2026-12-21 已实现：`MessageModel` `FoldExpandedRole`/`toggleFold`（按消息 id 记忆）；delegate 按状态渲染 `▸/▾`；点击消息折叠块切换、无折叠时 `linkPreview` 打开 http/https（其它协议忽略）；优先级 卡片交互 > 折叠 > 链接 |
 | 卡片就地状态更新/回填 | 已处理的动作不禁用、结果不回填 | protocol §5、client docs | ✅ 2026-12-21 已实现（本地）：`MessageModel` `CardDoneRole`/`markCardActionDone`（按消息 id 内存记忆）；点击弹窗过滤已完成动作/已提交表单；卡片块回填 `[✓ label]`/`（✓ 已提交）`；不持久化、不跨端 |
 | 交互卡片发送方 | 客户端插件/普通用户不能发；`sendTo/broadcast` 需自填 `card.plugin` | protocol §5、client docs | ✅ 2026-12-21：客户端插件 `ChatSendAsUser` 可带 `card`（内核强制 `card.plugin=发送插件`）；Hub 保留 `body.card`（≤16 KiB）；`host.sendTo/broadcast` 自动补 `card.plugin`；**普通用户**输入区「卡片」按钮可发只读卡片（title + ≤3 字段，无按钮/表单）；交互卡片（按钮/表单）仍由插件发起；客户端插件发出的卡片只在装有该插件的端可交互（其它端提示插件未运行/未响应） |
+| 卡片专属配色/图标 | 卡片块纯单色文本、无强调色 | client docs | ✅ 2026-12-21：`extraHtml` 主题色 HTML——标题/外框/折叠/链接用 `accent`（粗体标题）、已处理按钮与已提交表单用 `online` 绿、字段标签/描述/URL 用 `textDim`；`[card]` 50 项 + `[render]` 21 项通过；仍用 Unicode 符号（▸ ▾ ✓）无图标资源 |
 
 ## 6. 建议迭代顺序
 
@@ -139,3 +140,6 @@
 - WASM/重沙箱运行时：成本高，v1 信任模型仍是“用户逐项授权 + 进程级资源上限”。
 - 全量热重载（生产模式）：开发者模式只做“改代码自动重启”，生产安装仍提示重启主程序。
 - 留给 v2 的：文件传输客户端外移（`FileClient` 仍内置）以及破坏性改名/删除；签名格式、消息卡片（只读+交互）、渲染装饰、主题贡献（`contributes.themes`）已用 v1 兼容新增落地，不再等 v2。
+- 进程外插件 `host.provide` 实现对象：实现对象/函数无法跨进程传递且无通用代理契约——需要能力实现对象请用进程内插件（或声明能力 + 消息协议）。
+- 进程外插件 `host.http.route`：路由 handler 无法跨进程传递——进程外需要 HTTP 时自行 `NetListen` 起服务（文档已给替代）。
+- 服务端 CPU 时间硬配额 / 原生 Job Object / 进程数上限：hub 零 npm 依赖、纯 Node 无原生绑定；已有输出总量 / 最长存活 / 内存轮询软限额 + 超限终止 + 熔断（见 §4.4）。
