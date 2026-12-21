@@ -223,10 +223,10 @@ Hub 集成：`hub.js`（`auth.ok` 下发 `file_port`/`file_token`/`max_file_size
 
 > **2026-12-21 状态更新（按当前代码核对；下文为 2026-12-17/18 的历史记录，是否已修以本条为准）**：
 > - §7.1 已修：`HostUiAction`/`HostPanelPull` 已派发；`via` 已跨端（Hub 落库+回显）；`requires.plugins` 已强制（启动前置检查+级联停用）；`manifestHash` 已改目录内容指纹（内容变更默认不重新授予权限）；`restart→stop` 竞态 / `cancelAll` 回调 / Job Object 前置绑定已修（`f7f03a0`）；`Kernel.cpp` 已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但**仍约 1074 行（超 600 红线）→ 仍存在**；14 个事件已全部发布、`.xprplugin` 解析已加上限/大小写/设备名校验、已有签名+加密+双端验签。
-> - §7.1 仍存在：客户端真进程 e2e 已在可 spawn 环境跑满（2026-12-21：`[rpc]` 64/0、`[e2e-proc]` 29/0，含权限审计→诊断包端到端；hub 全量 221/221）；受限沙盒自动跳过，**CI 仍缺**；官方 Hub 插件（`TYChat-backend`）接入已补（2026-12-21：清单 `permissions:[Notify]` + `subscriptions:[AppReady]`；RPC 模式处理 `HostWelcome`、收到 `HostEvent(AppReady)` 后 `HostNotify` 通知端口/邀请码、`HostLog` 上报启动状态；stdio 驱动真实 exe 验证 8/8）；槽位渲染已补齐（`ChatComposerToolbar` 已实现：2026-12-21）；`TYCHAT_XPR=0` 总开关已实现（2026-12-21：禁用全部插件，旧 v1 直连路径已不存在）；`dist` 样本测试依赖 `TYCHAT_DIST_DIR`。
+> - §7.1 仍存在：客户端真进程 e2e 已在可 spawn 环境跑满（2026-12-21：`[rpc]` 64/0、`[e2e-proc]` 29/0，含权限审计→诊断包端到端；hub 全量 221/221）；受限沙盒自动跳过；**CI 已加（`.github/workflows/ci.yml`：ubuntu Node job + windows Qt 客户端 job，run 50786768329 两 job 成功）**；官方 Hub 插件（`TYChat-backend`）接入已补（2026-12-21：清单 `permissions:[Notify]` + `subscriptions:[AppReady]`；RPC 模式处理 `HostWelcome`、收到 `HostEvent(AppReady)` 后 `HostNotify` 通知端口/邀请码、`HostLog` 上报启动状态；stdio 驱动真实 exe 验证 8/8）；槽位渲染已补齐（`ChatComposerToolbar` 已实现：2026-12-21）；`TYCHAT_XPR=0` 总开关已实现（2026-12-21：禁用全部插件，旧 v1 直连路径已不存在）；`dist` 样本测试依赖 `TYCHAT_DIST_DIR`。
 > - §7.2 已修：越权审计已落盘/轮转 + `audit` 命令（`kernel/audit-log.js`）；`host.sendTo`/`broadcast`/`store.appendMessage`/`ensureTable`/`http.route/port/token` 已实现；进程外资源边界已做**部分**（`runtime.limits`：输出总量/最长存活/内存轮询 → 超限终止+熔断；**仍缺** CPU 硬配额、原生 Job Object/进程数上限、macOS 内存轮询）；`provide` 进程外仍不支持（设计限制）；`trust files` 旧 id 已改 `FileTransferServerTool`。
 > - §7.2 仍存在：事件未转发到 Hub 插件子进程（backend 忽略 `HostEvent`）；安装器 C# 与 xprpack 无自动化互测（手工验证已做）。
-> - §7.3 仍存在：子仓 CI/分支保护未配置；`build-all.ps1` 等发布链未端到端跑通（.NET 10 迁移后 `build-installer.ps1` 各模式已本地跑通，完整 build-all 未跑）。
+> - §7.3 仍存在：**子仓各自** CI/分支保护未配置（伞仓 CI 已于 2026-12-21 加上并通过）；`build-all.ps1` 等发布链未端到端跑通（.NET 10 迁移后 `build-installer.ps1` 各模式已本地跑通，完整 build-all 未跑）。
 
 ### 7.1 客户端 XPR
 > 2026-12-17 维护者已补齐：14 个事件全部发布（`AppReady` 粘性）、`Inbound` 管道接入、`.xprplugin` 解析加固。以下为剩余项。

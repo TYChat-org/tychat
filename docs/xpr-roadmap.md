@@ -110,7 +110,7 @@
 |---|---|---|
 | `.xprplugin` 解析健壮性 | `archiveSize`/`payloadSize`/`fileCount`/解压总量上限；大小写折叠去重、Windows 保留设备名；客户端 `PluginPackage` 与安装器 C# 双实现同步 | 交接手册 §7.1、round3 评审 −3 | ✅ 客户端已加上限/大小写折叠/设备名校验（`test_pluginpackage.cpp` 84 项含 testInputLimits/testCaseInsensitiveDuplicate/testWindowsNameRules）；安装器 C# 与 xprpack 有独立上限；**仍缺跨实现自动化互测**（见下行） |
 | 双实现互操作测试 | `xprpack.cjs` 与 `OfficialPluginsSetup.cs` 对格式/加密密钥各写一份，无自动化互测 | 交接手册 §7.2 | ⚠️ 部分：已做手工/一次性互操作验证（Node xprpack 生成的签名加密包 → C# 安装器 `/verify`、`/import=` → C++ 客户端验签/解密），**仓内自动化互测用例仍缺** |
-| 客户端进程 e2e 进 CI | 真进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 | ⚠️ **仍无 CI**：2026-12-21 在可 spawn 环境实测 hub 全量 221/221（含进程外 `kernel-process`、`limits` 真进程超限熔断 3/3）、客户端 `[rpc]` 64/0、`[e2e-proc]` 29/0（含权限审计→诊断包端到端）；受限沙盒仍自动跳过 |
+| 客户端进程 e2e 进 CI | 真进程用例在无管道/无 node 环境会跳过；CI 必须保证跑满 | 交接手册 §7.1 | ✅ 2026-12-21：新增 `.github/workflows/ci.yml`——ubuntu Node job（契约检查 / hub 全量 / sdk / file-transfer 插件测试）+ windows client job（Qt 6.8.3 win64_mingw + MinGW 13.1.0，构建测试并运行全量含真进程 e2e）；run 50786768329 两 job 成功 |
 | `Kernel.cpp` 拆分 | 约 880 行，超自定 600 行红线；把扫描/信任/管道调用表/ping 拆出 | round3 评审 −2 | ⚠️ 部分：已拆出 `PluginScanner`/`TrustGate`/`PipelineService`/`HealthMonitor`，但 `Kernel.cpp` 仍约 **1074 行**（> 600 红线） |
 | 状态机小遗留 | `restart → stop` 竞态、`cancelAll` 回调残留、Job Object 在进程启动后才 attach | round3 评审 −1 | ✅ 已修（`f7f03a0`：重启竞态、取消回调、Job 前置绑定 `CREATE_SUSPENDED` → 绑定 → 恢复） |
 | 信任最小化 | 清单变更后默认不勾选或沿用上次 grants；`manifestHash` 只算 `plugin.json`，只换代码不触发重新确认 | round3 评审 −2、交接手册 §7.1 | ✅ 已改为目录内容指纹（`556e99c`/`f7f03a0`）；清单/内容变化时默认不勾选授权 |
