@@ -39,7 +39,7 @@
 - Qt 6.8.3 MinGW（默认 `D:\Qt\6.8.3\mingw_64`）、配套 MinGW（`D:\Qt\Tools\mingw1310_64`）
 - Node.js ≥ 22.5（本机 24.13.0；服务端用 `node:sqlite`，**零 npm 依赖**）
 - Git for Windows；GitHub 操作用 `gh`（已登录账号 `God-Forge`，令牌存 keyring）。本机 hosts 把 GitHub 指向 `127.0.0.1`，需 Steam++ 在线；**WSL 内访问不了 GitHub**，联网操作走 Windows 侧
-- `.NET Framework 4` 的 `csc.exe`（仅安装器打包）
+- `.NET 10` SDK（`dotnet`；仅安装器打包，安装器识别/导入兼容 .NET 8）
 
 ### 2.2 克隆（中文路径务必分步）
 含中文路径时 Git Bash 的 `git clone --recursive` 会报 `.git: not a git repository`：

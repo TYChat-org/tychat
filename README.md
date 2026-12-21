@@ -49,7 +49,7 @@ git submodule update --init --recursive
 
 环境要求：Windows + PowerShell 7（`pwsh`）、Qt 6.8.3 MinGW 套件（默认 `D:\Qt\6.8.3\mingw_64`）、
 配套 MinGW（默认 `D:\Qt\Tools\mingw1310_64`）、Node.js ≥ 22.5（在 PATH 中）、
-.NET Framework 4 的 `csc.exe`（仅安装器需要）。
+.NET 10 SDK（仅安装器需要）。
 
 ```powershell
 # 一键构建：客户端 → 测试 → 工具 → 便携目录 → 安装器
