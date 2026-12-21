@@ -29,7 +29,9 @@ $ProgressPreference    = 'SilentlyContinue'
 
 $Root = Split-Path -Parent $PSScriptRoot
 
-# 框架依赖多文件发布（无 NuGet 源时无法拉 .NET 10 runtime pack / ILLink.Tasks，故不启用自包含单文件）：
+# 自包含单文件发布（-r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true）：
+# 目标机无需 .NET 10 Desktop Runtime；需要 NuGet 可达或缓存里有 10.x runtime packs（2026-12-21 实测可达）。
+# 注意：不要启用 EnableCompressionInSingleFile —— 压缩后的 bundle 无法被安装管理器的 /probe、/import 扫描识别。
 # 把 publish 目录里的文件复制到目标目录。apphost 按内嵌的程序集名（=$assemblyName）找
 # <assemblyName>.runtimeconfig.json / .deps.json / .dll，所以它们必须保留原名；
 # 只有 exe 本身换成 $outExe 的文件名（apphost 改名不影响它找哪个 dll）。
@@ -87,7 +89,9 @@ if ($OfficialPlugins) {
     $icon = Join-Path $Root 'installer\csharp\setup.ico'
     $proj = Join-Path $Root 'installer\csharp\OfficialPluginsSetup.csproj'
     $pubArgs = @(
-        'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows', '--no-self-contained',
+        'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows',
+        '-r', 'win-x64', '--self-contained', 'true',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
         '-p:DebugType=none', '-p:DebugSymbols=false', '-p:RestoreIgnoreFailedSources=true',
         "-p:HubPkgZip=$hubPkg", "-p:ManagerPkgZip=$mgrPkg",
         '-o', $pubDir, '-nologo'
@@ -95,7 +99,7 @@ if ($OfficialPlugins) {
     if (Test-Path $icon) { $pubArgs += "-p:AppIcon=$icon" }
     & $dotnet @pubArgs
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
-    if (-not (Test-Path (Join-Path $pubDir 'OfficialPluginsSetup.dll'))) { throw "发布后找不到 $pubDir\OfficialPluginsSetup.dll" }
+    if (-not (Test-Path (Join-Path $pubDir 'OfficialPluginsSetup.exe'))) { throw "发布后找不到 $pubDir\OfficialPluginsSetup.exe" }
     Copy-PublishDir $pubDir 'OfficialPluginsSetup' $mgrOut
 
     Write-Host '[3/3] 完成 ...' -ForegroundColor Cyan
@@ -176,7 +180,9 @@ if (Test-Path $pubDir) { Remove-Item $pubDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $pubDir | Out-Null
 $iconFile = Join-Path $Root ('installer\csharp\' + $(if ($Uninstaller) { 'setup-uninstall.ico' } else { 'setup.ico' }))
 $pubArgs = @(
-    'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows', '--no-self-contained',
+    'publish', $proj, '-c', 'Release', '-f', 'net10.0-windows',
+    '-r', 'win-x64', '--self-contained', 'true',
+    '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
     '-p:DebugType=none', '-p:DebugSymbols=false', '-p:RestoreIgnoreFailedSources=true',
     '-o', $pubDir, '-nologo'
 )
@@ -188,7 +194,7 @@ if (Test-Path $iconFile) { $pubArgs += "-p:AppIcon=$iconFile" }
 & $dotnet @pubArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
 
-if (-not (Test-Path (Join-Path $pubDir ($assemblyName + '.dll')))) { throw "发布后找不到 $pubDir\$assemblyName.dll" }
+if (-not (Test-Path (Join-Path $pubDir ($assemblyName + '.exe')))) { throw "发布后找不到 $pubDir\$assemblyName.exe" }
 Copy-PublishDir $pubDir $assemblyName $OutExe
 
 # ---------------------------------------------------------------------------
