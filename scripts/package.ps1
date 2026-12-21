@@ -132,8 +132,10 @@ if ($HubPlugin) {
             entry = 'TYChat-backend.exe'
             stdio = 'rpc'
         }
-        description = '内置 Hub，让本机成为聊天服务器'
-        author      = 'neolxsky'
+        description   = '内置 Hub，让本机成为聊天服务器'
+        author        = 'neolxsky'
+        permissions   = @('Notify')
+        subscriptions = @('AppReady')
         ui          = [ordered]@{
             menuTitle = '服务端'
             menu      = @(
